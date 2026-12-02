@@ -1,0 +1,1349 @@
+{
+ "account": {
+  "account_value": 3000.0,
+  "avail": 270.0,
+  "margin_used": 300.0,
+  "notional": 2700.0,
+  "order_locked": 0.0,
+  "pos_value": 2700.0,
+  "spot_hold": 30.0,
+  "spot_usdc": 300.0,
+  "total_assets": 300.0,
+  "withdrawable": 2700.0
+ },
+ "accounts": [
+  {
+   "account": {
+    "account_value": 1000.0,
+    "avail": 90.0,
+    "margin_used": 100.0,
+    "notional": 900.0,
+    "order_locked": 0.0,
+    "pos_value": 900.0,
+    "spot_hold": 10.0,
+    "spot_usdc": 100.0,
+    "total_assets": 100.0,
+    "withdrawable": 900.0
+   },
+   "address": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "assets_curve": [
+    [
+     "2026-11-20",
+     -15.15
+    ],
+    [
+     "2026-11-21",
+     -5.35
+    ],
+    [
+     "2026-11-22",
+     4.45
+    ],
+    [
+     "2026-11-23",
+     14.25
+    ],
+    [
+     "2026-11-24",
+     24.05
+    ],
+    [
+     "2026-11-25",
+     33.85
+    ],
+    [
+     "2026-11-26",
+     43.65
+    ],
+    [
+     "2026-11-27",
+     53.45
+    ],
+    [
+     "2026-11-28",
+     63.25
+    ],
+    [
+     "2026-11-29",
+     73.05
+    ],
+    [
+     "2026-11-30",
+     82.85
+    ],
+    [
+     "2026-12-01",
+     92.65
+    ],
+    [
+     "2026-12-02",
+     100.0
+    ]
+   ],
+   "cum": [
+    [
+     "2026-11-20",
+     5.4
+    ],
+    [
+     "2026-11-21",
+     15.200000000000001
+    ],
+    [
+     "2026-11-22",
+     25.0
+    ],
+    [
+     "2026-11-23",
+     34.8
+    ],
+    [
+     "2026-11-24",
+     44.599999999999994
+    ],
+    [
+     "2026-11-25",
+     54.39999999999999
+    ],
+    [
+     "2026-11-26",
+     64.19999999999999
+    ],
+    [
+     "2026-11-27",
+     73.99999999999999
+    ],
+    [
+     "2026-11-28",
+     83.79999999999998
+    ],
+    [
+     "2026-11-29",
+     93.59999999999998
+    ],
+    [
+     "2026-11-30",
+     103.39999999999998
+    ],
+    [
+     "2026-12-01",
+     113.19999999999997
+    ],
+    [
+     "2026-12-02",
+     120.54999999999997
+    ]
+   ],
+   "label": "账户1",
+   "orders": 2,
+   "positions": 1,
+   "stats": {
+    "avg_loss": null,
+    "avg_ticket": 100.0,
+    "avg_win": 2.5,
+    "closing_trades": 49,
+    "fee": 2.4499999999999993,
+    "fee_ratio": 1.9999999999999993,
+    "fills": 49,
+    "funding": 0.5,
+    "gross_loss": 0.0,
+    "gross_win": 122.5,
+    "losers": 0,
+    "max_dd_day": null,
+    "max_drawdown": 0.0,
+    "net_pnl": 120.55,
+    "payoff": null,
+    "realized_pnl": 122.5,
+    "volume": 4900.0,
+    "win_rate": 100.0,
+    "winners": 49
+   },
+   "sync": {
+    "added_fills": 49,
+    "added_funding": 1,
+    "address": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "error": null,
+    "label": "账户1",
+    "queued": false,
+    "ranges": [
+     [
+      "fills",
+      1795132800000,
+      1796200951395,
+      49
+     ],
+     [
+      "funding",
+      1795132800000,
+      1796200951395,
+      1
+     ]
+    ],
+    "requests": 2,
+    "skipped": false,
+    "stored_fills": 49,
+    "stored_funding": 1,
+    "synced_at": "2026-12-02T08:42:31+00:00"
+   }
+  },
+  {
+   "account": {
+    "account_value": 1000.0,
+    "avail": 90.0,
+    "margin_used": 100.0,
+    "notional": 900.0,
+    "order_locked": 0.0,
+    "pos_value": 900.0,
+    "spot_hold": 10.0,
+    "spot_usdc": 100.0,
+    "total_assets": 100.0,
+    "withdrawable": 900.0
+   },
+   "address": "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "assets_curve": [
+    [
+     "2026-11-20",
+     -15.15
+    ],
+    [
+     "2026-11-21",
+     -5.35
+    ],
+    [
+     "2026-11-22",
+     4.45
+    ],
+    [
+     "2026-11-23",
+     14.25
+    ],
+    [
+     "2026-11-24",
+     24.05
+    ],
+    [
+     "2026-11-25",
+     33.85
+    ],
+    [
+     "2026-11-26",
+     43.65
+    ],
+    [
+     "2026-11-27",
+     53.45
+    ],
+    [
+     "2026-11-28",
+     63.25
+    ],
+    [
+     "2026-11-29",
+     73.05
+    ],
+    [
+     "2026-11-30",
+     82.85
+    ],
+    [
+     "2026-12-01",
+     92.65
+    ],
+    [
+     "2026-12-02",
+     100.0
+    ]
+   ],
+   "cum": [
+    [
+     "2026-11-20",
+     5.4
+    ],
+    [
+     "2026-11-21",
+     15.200000000000001
+    ],
+    [
+     "2026-11-22",
+     25.0
+    ],
+    [
+     "2026-11-23",
+     34.8
+    ],
+    [
+     "2026-11-24",
+     44.599999999999994
+    ],
+    [
+     "2026-11-25",
+     54.39999999999999
+    ],
+    [
+     "2026-11-26",
+     64.19999999999999
+    ],
+    [
+     "2026-11-27",
+     73.99999999999999
+    ],
+    [
+     "2026-11-28",
+     83.79999999999998
+    ],
+    [
+     "2026-11-29",
+     93.59999999999998
+    ],
+    [
+     "2026-11-30",
+     103.39999999999998
+    ],
+    [
+     "2026-12-01",
+     113.19999999999997
+    ],
+    [
+     "2026-12-02",
+     120.54999999999997
+    ]
+   ],
+   "label": "账户2",
+   "orders": 2,
+   "positions": 1,
+   "stats": {
+    "avg_loss": null,
+    "avg_ticket": 100.0,
+    "avg_win": 2.5,
+    "closing_trades": 49,
+    "fee": 2.4499999999999993,
+    "fee_ratio": 1.9999999999999993,
+    "fills": 49,
+    "funding": 0.5,
+    "gross_loss": 0.0,
+    "gross_win": 122.5,
+    "losers": 0,
+    "max_dd_day": null,
+    "max_drawdown": 0.0,
+    "net_pnl": 120.55,
+    "payoff": null,
+    "realized_pnl": 122.5,
+    "volume": 4900.0,
+    "win_rate": 100.0,
+    "winners": 49
+   },
+   "sync": {
+    "added_fills": 49,
+    "added_funding": 1,
+    "address": "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "error": null,
+    "label": "账户2",
+    "queued": false,
+    "ranges": [
+     [
+      "fills",
+      1795132800000,
+      1796200959415,
+      49
+     ],
+     [
+      "funding",
+      1795132800000,
+      1796200959415,
+      1
+     ]
+    ],
+    "requests": 2,
+    "skipped": false,
+    "stored_fills": 49,
+    "stored_funding": 1,
+    "synced_at": "2026-12-02T08:42:39+00:00"
+   }
+  },
+  {
+   "account": {
+    "account_value": 1000.0,
+    "avail": 90.0,
+    "margin_used": 100.0,
+    "notional": 900.0,
+    "order_locked": 0.0,
+    "pos_value": 900.0,
+    "spot_hold": 10.0,
+    "spot_usdc": 100.0,
+    "total_assets": 100.0,
+    "withdrawable": 900.0
+   },
+   "address": "0xcccccccccccccccccccccccccccccccccccccccc",
+   "assets_curve": [
+    [
+     "2026-11-20",
+     -15.15
+    ],
+    [
+     "2026-11-21",
+     -5.35
+    ],
+    [
+     "2026-11-22",
+     4.45
+    ],
+    [
+     "2026-11-23",
+     14.25
+    ],
+    [
+     "2026-11-24",
+     24.05
+    ],
+    [
+     "2026-11-25",
+     33.85
+    ],
+    [
+     "2026-11-26",
+     43.65
+    ],
+    [
+     "2026-11-27",
+     53.45
+    ],
+    [
+     "2026-11-28",
+     63.25
+    ],
+    [
+     "2026-11-29",
+     73.05
+    ],
+    [
+     "2026-11-30",
+     82.85
+    ],
+    [
+     "2026-12-01",
+     92.65
+    ],
+    [
+     "2026-12-02",
+     100.0
+    ]
+   ],
+   "cum": [
+    [
+     "2026-11-20",
+     5.4
+    ],
+    [
+     "2026-11-21",
+     15.200000000000001
+    ],
+    [
+     "2026-11-22",
+     25.0
+    ],
+    [
+     "2026-11-23",
+     34.8
+    ],
+    [
+     "2026-11-24",
+     44.599999999999994
+    ],
+    [
+     "2026-11-25",
+     54.39999999999999
+    ],
+    [
+     "2026-11-26",
+     64.19999999999999
+    ],
+    [
+     "2026-11-27",
+     73.99999999999999
+    ],
+    [
+     "2026-11-28",
+     83.79999999999998
+    ],
+    [
+     "2026-11-29",
+     93.59999999999998
+    ],
+    [
+     "2026-11-30",
+     103.39999999999998
+    ],
+    [
+     "2026-12-01",
+     113.19999999999997
+    ],
+    [
+     "2026-12-02",
+     120.54999999999997
+    ]
+   ],
+   "label": "账户3",
+   "orders": 2,
+   "positions": 1,
+   "stats": {
+    "avg_loss": null,
+    "avg_ticket": 100.0,
+    "avg_win": 2.5,
+    "closing_trades": 49,
+    "fee": 2.4499999999999993,
+    "fee_ratio": 1.9999999999999993,
+    "fills": 49,
+    "funding": 0.5,
+    "gross_loss": 0.0,
+    "gross_win": 122.5,
+    "losers": 0,
+    "max_dd_day": null,
+    "max_drawdown": 0.0,
+    "net_pnl": 120.55,
+    "payoff": null,
+    "realized_pnl": 122.5,
+    "volume": 4900.0,
+    "win_rate": 100.0,
+    "winners": 49
+   },
+   "sync": {
+    "added_fills": 49,
+    "added_funding": 1,
+    "address": "0xcccccccccccccccccccccccccccccccccccccccc",
+    "error": null,
+    "label": "账户3",
+    "queued": false,
+    "ranges": [
+     [
+      "fills",
+      1795132800000,
+      1796200966398,
+      49
+     ],
+     [
+      "funding",
+      1795132800000,
+      1796200966398,
+      1
+     ]
+    ],
+    "requests": 2,
+    "skipped": false,
+    "stored_fills": 49,
+    "stored_funding": 1,
+    "synced_at": "2026-12-02T08:42:46+00:00"
+   }
+  }
+ ],
+ "address_text": "3 个子账户",
+ "assets_curve": [
+  [
+   "2026-11-20",
+   -45.45
+  ],
+  [
+   "2026-11-21",
+   -16.05
+  ],
+  [
+   "2026-11-22",
+   13.35
+  ],
+  [
+   "2026-11-23",
+   42.75
+  ],
+  [
+   "2026-11-24",
+   72.15
+  ],
+  [
+   "2026-11-25",
+   101.55
+  ],
+  [
+   "2026-11-26",
+   130.95
+  ],
+  [
+   "2026-11-27",
+   160.35
+  ],
+  [
+   "2026-11-28",
+   189.75
+  ],
+  [
+   "2026-11-29",
+   219.15
+  ],
+  [
+   "2026-11-30",
+   248.55
+  ],
+  [
+   "2026-12-01",
+   277.95
+  ],
+  [
+   "2026-12-02",
+   300.0
+  ]
+ ],
+ "assets_now": 300.0,
+ "best": {
+  "account": "账户1",
+  "coin": "BTC",
+  "dir": "开多",
+  "pnl": 2.5,
+  "px": 100.0,
+  "sz": 1.0,
+  "time": 1795154400000,
+  "vol": 100.0
+ },
+ "bottom": [],
+ "cached": false,
+ "coins": [
+  {
+   "coin": "BTC",
+   "fee": 7.349999999999998,
+   "funding": 1.5,
+   "loss_amt": 0.0,
+   "losses": 0,
+   "n": 147,
+   "net": 361.65,
+   "pf": null,
+   "realized": 367.5,
+   "vol": 14700.0,
+   "win_amt": 367.5,
+   "win_rate": 100.0,
+   "wins": 147
+  }
+ ],
+ "cum": [
+  [
+   "2026-11-20",
+   16.200000000000003
+  ],
+  [
+   "2026-11-21",
+   45.60000000000001
+  ],
+  [
+   "2026-11-22",
+   75.00000000000001
+  ],
+  [
+   "2026-11-23",
+   104.40000000000002
+  ],
+  [
+   "2026-11-24",
+   133.8
+  ],
+  [
+   "2026-11-25",
+   163.20000000000002
+  ],
+  [
+   "2026-11-26",
+   192.60000000000002
+  ],
+  [
+   "2026-11-27",
+   222.00000000000003
+  ],
+  [
+   "2026-11-28",
+   251.40000000000003
+  ],
+  [
+   "2026-11-29",
+   280.8
+  ],
+  [
+   "2026-11-30",
+   310.2
+  ],
+  [
+   "2026-12-01",
+   339.59999999999997
+  ],
+  [
+   "2026-12-02",
+   361.65
+  ]
+ ],
+ "daily": [
+  [
+   "2026-11-20",
+   16.200000000000003,
+   0
+  ],
+  [
+   "2026-11-21",
+   29.400000000000002,
+   0
+  ],
+  [
+   "2026-11-22",
+   29.400000000000002,
+   0
+  ],
+  [
+   "2026-11-23",
+   29.400000000000002,
+   0
+  ],
+  [
+   "2026-11-24",
+   29.400000000000002,
+   0
+  ],
+  [
+   "2026-11-25",
+   29.400000000000002,
+   0
+  ],
+  [
+   "2026-11-26",
+   29.400000000000002,
+   0
+  ],
+  [
+   "2026-11-27",
+   29.400000000000002,
+   0
+  ],
+  [
+   "2026-11-28",
+   29.400000000000002,
+   0
+  ],
+  [
+   "2026-11-29",
+   29.400000000000002,
+   0
+  ],
+  [
+   "2026-11-30",
+   29.400000000000002,
+   0
+  ],
+  [
+   "2026-12-01",
+   29.400000000000002,
+   0
+  ],
+  [
+   "2026-12-02",
+   22.05,
+   0
+  ]
+ ],
+ "dirs": [
+  {
+   "dir": "开多",
+   "n": 147,
+   "pnl": 367.5
+  }
+ ],
+ "generated_at": "2026-12-02 16:42:53",
+ "heatmap": [
+  [
+   0,
+   0,
+   6,
+   0,
+   0,
+   0,
+   0,
+   0,
+   6,
+   0,
+   0,
+   0,
+   0,
+   0,
+   6,
+   0,
+   0,
+   0,
+   0,
+   0,
+   6,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   6,
+   0,
+   0,
+   0,
+   0,
+   0,
+   6,
+   0,
+   0,
+   0,
+   0,
+   0,
+   6,
+   0,
+   0,
+   0,
+   0,
+   0,
+   6,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   6,
+   0,
+   0,
+   0,
+   0,
+   0,
+   6,
+   0,
+   0,
+   0,
+   0,
+   0,
+   6,
+   0,
+   0,
+   0,
+   0,
+   0,
+   3,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   3,
+   0,
+   0,
+   0,
+   0,
+   0,
+   3,
+   0,
+   0,
+   0,
+   0,
+   0,
+   3,
+   0,
+   0,
+   0,
+   0,
+   0,
+   3,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   3,
+   0,
+   0,
+   0,
+   0,
+   0,
+   3,
+   0,
+   0,
+   0,
+   0,
+   0,
+   6,
+   0,
+   0,
+   0,
+   0,
+   0,
+   6,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   6,
+   0,
+   0,
+   0,
+   0,
+   0,
+   6,
+   0,
+   0,
+   0,
+   0,
+   0,
+   6,
+   0,
+   0,
+   0,
+   0,
+   0,
+   6,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   6,
+   0,
+   0,
+   0,
+   0,
+   0,
+   6,
+   0,
+   0,
+   0,
+   0,
+   0,
+   6,
+   0,
+   0,
+   0,
+   0,
+   0,
+   6,
+   0,
+   0,
+   0
+  ]
+ ],
+ "insights": [
+  "区间净盈利 $361.65，手续费相当于毛盈亏的 2.0%。",
+  "胜率 100% 但盈亏比不足 1，属于“小赚多、大亏少次”结构，需盯住单笔最大亏损。",
+  "贡献最大的是 BTC（净 $361.65，占总净盈亏 100%），集中度值得留意。",
+  "子账户分化：账户1（0xaaaaaa…aaaa） 最佳（净 $120.55），账户3（0xcccccc…cccc） 最弱（净 $120.55）。",
+  "各账户日盈亏相关系数均值 1.00，高度同步——本质是同一策略的多份副本，分账户并没有分散风险，真正出事时会一起回撤。"
+ ],
+ "mode": "multi",
+ "ok": true,
+ "order_summary": {
+  "buy": 3,
+  "by_account": [
+   {
+    "address": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "buy": 1,
+    "label": "账户1",
+    "n": 2,
+    "notional": 5800.0,
+    "sell": 1
+   },
+   {
+    "address": "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "buy": 1,
+    "label": "账户2",
+    "n": 2,
+    "notional": 5800.0,
+    "sell": 1
+   },
+   {
+    "address": "0xcccccccccccccccccccccccccccccccccccccccc",
+    "buy": 1,
+    "label": "账户3",
+    "n": 2,
+    "notional": 5800.0,
+    "sell": 1
+   }
+  ],
+  "n": 6,
+  "notional": 17400.0,
+  "ok": true,
+  "reduce_only": 3,
+  "sell": 3,
+  "tpsl": 3,
+  "triggers": 3
+ },
+ "orders": [
+  {
+   "account": "账户1",
+   "coin": "ETH",
+   "filled": 0.0,
+   "is_trigger": true,
+   "limit": 0.0,
+   "notional": 5000.0,
+   "oid": 10,
+   "orig_sz": 2.0,
+   "otype": "止损(市价)",
+   "reduce_only": true,
+   "side": "A",
+   "side_cn": "卖出",
+   "sz": 2.0,
+   "tif": "",
+   "tpsl": true,
+   "trigger": 2500.0,
+   "trigger_cond": "价格跌破 2500",
+   "ts": 1796200949352
+  },
+  {
+   "account": "账户1",
+   "coin": "BTC",
+   "filled": 0.0,
+   "is_trigger": false,
+   "limit": 800.0,
+   "notional": 800.0,
+   "oid": 9,
+   "orig_sz": 1.0,
+   "otype": "限价",
+   "reduce_only": false,
+   "side": "B",
+   "side_cn": "买入",
+   "sz": 1.0,
+   "tif": "",
+   "tpsl": false,
+   "trigger": 0.0,
+   "trigger_cond": "",
+   "ts": 1796200950352
+  },
+  {
+   "account": "账户2",
+   "coin": "ETH",
+   "filled": 0.0,
+   "is_trigger": true,
+   "limit": 0.0,
+   "notional": 5000.0,
+   "oid": 10,
+   "orig_sz": 2.0,
+   "otype": "止损(市价)",
+   "reduce_only": true,
+   "side": "A",
+   "side_cn": "卖出",
+   "sz": 2.0,
+   "tif": "",
+   "tpsl": true,
+   "trigger": 2500.0,
+   "trigger_cond": "价格跌破 2500",
+   "ts": 1796200949352
+  },
+  {
+   "account": "账户2",
+   "coin": "BTC",
+   "filled": 0.0,
+   "is_trigger": false,
+   "limit": 800.0,
+   "notional": 800.0,
+   "oid": 9,
+   "orig_sz": 1.0,
+   "otype": "限价",
+   "reduce_only": false,
+   "side": "B",
+   "side_cn": "买入",
+   "sz": 1.0,
+   "tif": "",
+   "tpsl": false,
+   "trigger": 0.0,
+   "trigger_cond": "",
+   "ts": 1796200950352
+  },
+  {
+   "account": "账户3",
+   "coin": "ETH",
+   "filled": 0.0,
+   "is_trigger": true,
+   "limit": 0.0,
+   "notional": 5000.0,
+   "oid": 10,
+   "orig_sz": 2.0,
+   "otype": "止损(市价)",
+   "reduce_only": true,
+   "side": "A",
+   "side_cn": "卖出",
+   "sz": 2.0,
+   "tif": "",
+   "tpsl": true,
+   "trigger": 2500.0,
+   "trigger_cond": "价格跌破 2500",
+   "ts": 1796200949352
+  },
+  {
+   "account": "账户3",
+   "coin": "BTC",
+   "filled": 0.0,
+   "is_trigger": false,
+   "limit": 800.0,
+   "notional": 800.0,
+   "oid": 9,
+   "orig_sz": 1.0,
+   "otype": "限价",
+   "reduce_only": false,
+   "side": "B",
+   "side_cn": "买入",
+   "sz": 1.0,
+   "tif": "",
+   "tpsl": false,
+   "trigger": 0.0,
+   "trigger_cond": "",
+   "ts": 1796200950352
+  }
+ ],
+ "period": {
+  "first": "2026-11-20 14:00",
+  "first_ms": 1795154400000,
+  "last": "2026-12-02 14:00",
+  "last_ms": 1796191200000
+ },
+ "positions": [
+  {
+   "account": "账户1",
+   "coin": "BTC",
+   "entry": 900.0,
+   "leverage": 5,
+   "liq": null,
+   "liq_dist": null,
+   "mark": 900.0,
+   "roe": 0.0,
+   "side": "多",
+   "size": 1.0,
+   "upnl": 0.0,
+   "value": 900.0
+  },
+  {
+   "account": "账户2",
+   "coin": "BTC",
+   "entry": 900.0,
+   "leverage": 5,
+   "liq": null,
+   "liq_dist": null,
+   "mark": 900.0,
+   "roe": 0.0,
+   "side": "多",
+   "size": 1.0,
+   "upnl": 0.0,
+   "value": 900.0
+  },
+  {
+   "account": "账户3",
+   "coin": "BTC",
+   "entry": 900.0,
+   "leverage": 5,
+   "liq": null,
+   "liq_dist": null,
+   "mark": 900.0,
+   "roe": 0.0,
+   "side": "多",
+   "size": 1.0,
+   "upnl": 0.0,
+   "value": 900.0
+  }
+ ],
+ "refresh_in": 60,
+ "since": "2026-11-20",
+ "stats": {
+  "avg_loss": null,
+  "avg_ticket": 100.0,
+  "avg_win": 2.5,
+  "closing_trades": 147,
+  "fee": 7.349999999999998,
+  "fee_ratio": 1.9999999999999993,
+  "fills": 147,
+  "funding": 1.5,
+  "gross_loss": 0.0,
+  "gross_win": 367.5,
+  "losers": 0,
+  "max_dd_day": null,
+  "max_drawdown": 0.0,
+  "net_pnl": 361.65,
+  "payoff": null,
+  "realized_pnl": 367.5,
+  "volume": 14700.0,
+  "win_rate": 100.0,
+  "winners": 147
+ },
+ "storage": {
+  "driver": "sqlite",
+  "dsn": "sqlite:/data/workspace/kwork/2060325756647481350/f40ddda7-e0bf-4f78-9435-b360cf6f74e5/tmp/tmpvzk7p3yp/hl.db",
+  "enabled": true,
+  "schema_version": 4
+ },
+ "sync": {
+  "accounts": [
+   {
+    "added_fills": 49,
+    "added_funding": 1,
+    "address": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "error": null,
+    "label": "账户1",
+    "queued": false,
+    "ranges": [
+     [
+      "fills",
+      1795132800000,
+      1796200951395,
+      49
+     ],
+     [
+      "funding",
+      1795132800000,
+      1796200951395,
+      1
+     ]
+    ],
+    "requests": 2,
+    "skipped": false,
+    "stored_fills": 49,
+    "stored_funding": 1,
+    "synced_at": "2026-12-02T08:42:31+00:00"
+   },
+   {
+    "added_fills": 49,
+    "added_funding": 1,
+    "address": "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "error": null,
+    "label": "账户2",
+    "queued": false,
+    "ranges": [
+     [
+      "fills",
+      1795132800000,
+      1796200959415,
+      49
+     ],
+     [
+      "funding",
+      1795132800000,
+      1796200959415,
+      1
+     ]
+    ],
+    "requests": 2,
+    "skipped": false,
+    "stored_fills": 49,
+    "stored_funding": 1,
+    "synced_at": "2026-12-02T08:42:39+00:00"
+   },
+   {
+    "added_fills": 49,
+    "added_funding": 1,
+    "address": "0xcccccccccccccccccccccccccccccccccccccccc",
+    "error": null,
+    "label": "账户3",
+    "queued": false,
+    "ranges": [
+     [
+      "fills",
+      1795132800000,
+      1796200966398,
+      49
+     ],
+     [
+      "funding",
+      1795132800000,
+      1796200966398,
+      1
+     ]
+    ],
+    "requests": 2,
+    "skipped": false,
+    "stored_fills": 49,
+    "stored_funding": 1,
+    "synced_at": "2026-12-02T08:42:46+00:00"
+   }
+  ],
+  "added_fills": 147,
+  "added_funding": 3,
+  "errors": 0,
+  "mode": "incremental",
+  "requests": 6,
+  "stored_fills": 147,
+  "stored_funding": 3,
+  "synced_at": "2026-12-02T08:42:46+00:00"
+ },
+ "top": [
+  {
+   "account": "账户1",
+   "coin": "BTC",
+   "dir": "开多",
+   "pnl": 2.5,
+   "time": 1795154400000,
+   "vol": 100.0
+  },
+  {
+   "account": "账户1",
+   "coin": "BTC",
+   "dir": "开多",
+   "pnl": 2.5,
+   "time": 1795176000000,
+   "vol": 100.0
+  },
+  {
+   "account": "账户1",
+   "coin": "BTC",
+   "dir": "开多",
+   "pnl": 2.5,
+   "time": 1795197600000,
+   "vol": 100.0
+  },
+  {
+   "account": "账户1",
+   "coin": "BTC",
+   "dir": "开多",
+   "pnl": 2.5,
+   "time": 1795219200000,
+   "vol": 100.0
+  },
+  {
+   "account": "账户1",
+   "coin": "BTC",
+   "dir": "开多",
+   "pnl": 2.5,
+   "time": 1795240800000,
+   "vol": 100.0
+  },
+  {
+   "account": "账户1",
+   "coin": "BTC",
+   "dir": "开多",
+   "pnl": 2.5,
+   "time": 1795262400000,
+   "vol": 100.0
+  },
+  {
+   "account": "账户1",
+   "coin": "BTC",
+   "dir": "开多",
+   "pnl": 2.5,
+   "time": 1795284000000,
+   "vol": 100.0
+  },
+  {
+   "account": "账户1",
+   "coin": "BTC",
+   "dir": "开多",
+   "pnl": 2.5,
+   "time": 1795305600000,
+   "vol": 100.0
+  }
+ ],
+ "tz": 8,
+ "warnings": [
+  "多账户汇总：各子账户成交与盈亏直接相加；曲线按日期对齐后合并。",
+  "累计曲线为“已实现净盈亏（含手续费与资金费）”，不含未实现盈亏、出入金与返佣。",
+  "每日净盈亏按自然日汇总，首末成交日之间的全部日期都画在横轴上（不截断、不取时间窗）；无成交的日期保留空位、不画柱子。",
+  "总资产 = 现货 USDC 总余额（界面「总余额」，已包含转入合约账户做抵押的那部分 hold）；可用余额 = 总余额 − hold。合约权益 accountValue 是 hold 的对应值，两者不能相加，否则重复计算。"
+ ],
+ "worst": null
+}

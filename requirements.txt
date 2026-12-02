@@ -1,0 +1,13 @@
+Flask>=3.0
+gunicorn>=21.2
+psycopg[binary]>=3.1
+
+# 可选：外部缓存（不装不用；配了 HL_CACHE_URL 才需要）
+redis>=5.0            # Redis / Valkey（valkey:// 也用这个包连）
+pymemcache>=4.0        # Memcached
+
+# 可选：消息队列（不装不用；配了 HL_QUEUE_URL 才需要）
+# redis>=5.0            # 队列模式复用 Redis LIST（与缓存同一个包）
+kafka-python>=2.0      # Kafka
+pika>=1.3              # RabbitMQ
+rocketmq-client-python>=2.0  # RocketMQ（需要本机装好 librocketmq）

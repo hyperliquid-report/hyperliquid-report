@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>找回密码 · Hyperliquid 交易分析</title>
+<style>
+:root{--bg:#0a0e13;--panel:#111922;--panel2:#0d141b;--line:#1d2833;
+  --text:#e6edf3;--muted:#7d8b99;--up:#2fd3a8;--down:#ff5d6c;--acc:#4cc2ff}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(1100px 480px at 50% -10%,#0f1c26,#0a0e13 62%);
+  color:var(--text);font-family:system-ui,-apple-system,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;
+  font-size:14px;padding:24px}
+.box{width:380px;max-width:100%;background:var(--panel);border:1px solid var(--line);
+  border-radius:14px;padding:26px 26px 22px;box-shadow:0 18px 50px rgba(0,0,0,.45)}
+h1{font-size:17px;margin:0 0 6px;font-weight:650;letter-spacing:.2px}
+h1 span{color:var(--up)}
+p.hint{color:var(--muted);font-size:12.5px;line-height:1.65;margin:0 0 18px}
+label{display:block;font-size:12px;color:#9aa9b7;margin:14px 0 6px}
+input{width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:8px;
+  color:var(--text);padding:10px 12px;font-size:14px;font-family:inherit}
+input:focus{outline:none;border-color:var(--acc)}
+button{width:100%;margin-top:18px;background:#1b6f5b;border:1px solid var(--up);color:#eafff8;
+  border-radius:8px;padding:10px;font-size:14px;font-family:inherit;font-weight:600;cursor:pointer}
+button:hover{background:#22836c}
+button.ghost{background:transparent;border-color:var(--line);color:#9aa9b7;font-weight:500}
+button.ghost:hover{color:var(--text)}
+.msg{border-radius:8px;padding:9px 11px;font-size:12.5px;line-height:1.6;margin-bottom:6px}
+.msg.ok{background:#0f241d;border:1px solid #1b6f5b;color:#9fe8d2}
+.msg.err{background:#2a1216;border:1px solid #7a2937;color:#ff9aa5}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.foot{margin-top:16px;padding-top:12px;border-top:1px solid var(--line);
+  color:var(--muted);font-size:11.5px;line-height:1.7;text-align:center}
+a{color:var(--acc);text-decoration:none}
+</style>
+</head>
+<body>
+<form class="box" id="f" autocomplete="off" onsubmit="return false">
+  <h1>找回密码 · <span>邮箱验证码</span></h1>
+  <p class="hint">第一步：填用户名或注册邮箱，我们会往该账号绑定的邮箱发 6 位验证码（10 分钟内有效）。
+    第二步：用验证码设置新密码。</p>
+  <div id="msg"></div>
+
+  <label for="who">用户名或邮箱</label>
+  <input id="who" type="text" placeholder="admin / you@example.com" autofocus spellcheck="false">
+  <button type="button" id="sendBtn">发送验证码</button>
+
+  <div id="step2" hidden>
+    <label for="code">邮箱里收到的验证码</label>
+    <input id="code" type="text" inputmode="numeric" maxlength="6" placeholder="6 位数字" spellcheck="false">
+    <div class="row">
+      <div>
+        <label for="np">新密码（至少 8 位）</label>
+        <input id="np" type="password" autocomplete="new-password">
+      </div>
+      <div>
+        <label for="np2">再输一次</label>
+        <input id="np2" type="password" autocomplete="new-password">
+      </div>
+    </div>
+    <button type="button" id="resetBtn">重置密码</button>
+  </div>
+
+  <div class="foot"><a href="{{ url_for('auth.login') }}">返回登录</a></div>
+</form>
+<script>
+(function () {
+  var msg = document.getElementById("msg");
+  function show(text, ok) {
+    msg.innerHTML = '<div class="msg ' + (ok ? "ok" : "err") + '"></div>';
+    msg.firstChild.textContent = text;
+  }
+  function post(url, body, btn, done) {
+    btn.disabled = true;
+    fetch(url, {method: "POST", headers: {"Content-Type": "application/json"},
+                body: JSON.stringify(body)})
+      .then(function (r) { return r.json(); })
+      .then(function (d) { done(d); })
+      .catch(function (e) { show("请求失败：" + e.message, false); })
+      .finally(function () { btn.disabled = false; });
+  }
+  var sendBtn = document.getElementById("sendBtn");
+  sendBtn.addEventListener("click", function () {
+    var who = document.getElementById("who").value.trim();
+    if (!who) { show("先填用户名或邮箱", false); return; }
+    post("/api/forgot", {username: who}, sendBtn, function (d) {
+      if (d.ok) {
+        show(d.message || "验证码已发送，请查收邮箱（含垃圾箱）", true);
+        document.getElementById("step2").hidden = false;
+      } else {
+        show(d.error || "发送失败", false);
+      }
+    });
+  });
+  var resetBtn = document.getElementById("resetBtn");
+  resetBtn.addEventListener("click", function () {
+    var who = document.getElementById("who").value.trim();
+    var code = document.getElementById("code").value.trim();
+    var np = document.getElementById("np").value;
+    var np2 = document.getElementById("np2").value;
+    if (!who || !code || !np) { show("用户名、验证码和新密码都要填", false); return; }
+    if (np !== np2) { show("两次输入的新密码不一致", false); return; }
+    if (np.length < 8) { show("新密码至少 8 位", false); return; }
+    post("/api/reset", {username: who, code: code, password: np}, resetBtn, function (d) {
+      if (d.ok) {
+        show((d.message || "密码已重置") + "，3 秒后回登录页…", true);
+        setTimeout(function () { location.href = "{{ url_for('auth.login') }}"; }, 3000);
+      } else {
+        show(d.error || "重置失败", false);
+      }
+    });
+  });
+})();
+</script>
+</body>
+</html>

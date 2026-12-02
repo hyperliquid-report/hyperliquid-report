@@ -1,0 +1,87 @@
+# Hyperliquid 看板：PostgreSQL + Redis + Web + worker + scheduler
+#
+# 用法：
+#   cp config.env.example config.env    # 把主机名改成 postgres / redis（容器内用服务名访问）
+#   docker compose up -d --build
+#
+# config.env 是唯一的配置来源；这里只额外固定「每个容器跑什么角色」。
+# 数据库密码：容器里的 postgres 用 ${HL_PG_PASSWORD:-change-me} 初始化，
+# 请让 config.env 里 HL_DATABASE_URL 的密码与它一致（或在同目录 .env 里设 HL_PG_PASSWORD）。
+
+x-app-env: &app-env
+  HL_QUEUE_WORKER: "0"
+  HL_EMAIL_SCHEDULER: "0"
+
+x-app-base: &app-base
+  image: hl-dashboard:local
+  build:
+    context: .
+  env_file:
+    - ./config.env
+  restart: unless-stopped
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: hyperliquid
+      POSTGRES_USER: hl
+      POSTGRES_PASSWORD: ${HL_PG_PASSWORD:-change-me}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hl -d hyperliquid"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  web:
+    <<: *app-base
+    environment:
+      <<: *app-env
+      HL_HOST: "0.0.0.0"
+      HL_PORT: "8000"
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  worker:
+    <<: *app-base
+    environment:
+      <<: *app-env
+    command: ["python3", "-m", "hl.worker"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  scheduler:
+    <<: *app-base
+    environment:
+      <<: *app-env
+    command: ["python3", "-m", "hl.scheduler"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  redisdata:

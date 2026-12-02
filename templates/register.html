@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>注册账号 · Hyperliquid 交易分析</title>
+<style>
+:root{--bg:#0a0e13;--panel:#111922;--panel2:#0d141b;--line:#1d2833;
+  --text:#e6edf3;--muted:#7d8b99;--up:#2fd3a8;--down:#ff5d6c;--acc:#4cc2ff}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(1100px 480px at 50% -10%,#0f1c26,#0a0e13 62%);
+  color:var(--text);font-family:system-ui,-apple-system,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;
+  font-size:14px;padding:24px}
+.box{width:360px;max-width:100%;background:var(--panel);border:1px solid var(--line);
+  border-radius:14px;padding:26px 26px 22px;box-shadow:0 18px 50px rgba(0,0,0,.45)}
+h1{font-size:17px;margin:0 0 6px;font-weight:650;letter-spacing:.2px}
+h1 span{color:var(--up)}
+p.hint{color:var(--muted);font-size:12.5px;line-height:1.65;margin:0 0 20px}
+label{display:block;font-size:12px;color:#9aa9b7;margin:14px 0 6px}
+input{width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:8px;
+  color:var(--text);padding:10px 12px;font-size:14px;font-family:inherit}
+input:focus{outline:none;border-color:var(--acc)}
+button{width:100%;margin-top:20px;background:#1b6f5b;border:1px solid var(--up);color:#eafff8;
+  border-radius:8px;padding:10px;font-size:14px;font-family:inherit;font-weight:600;cursor:pointer}
+button:hover{background:#22836c}
+.err{background:#2a1216;border:1px solid #7a2937;color:#ff9aa5;border-radius:8px;
+  padding:9px 11px;font-size:12.5px;line-height:1.6;margin-bottom:4px}
+.foot{margin-top:18px;padding-top:14px;border-top:1px solid var(--line);
+  color:var(--muted);font-size:11.5px;line-height:1.7}
+</style>
+</head>
+<body>
+<form class="box" method="post" action="{{ url_for('auth.register') }}" autocomplete="off">
+  <h1>注册<span>自己的账号</span></h1>
+  {% if error %}<div class="err">{{ error }}</div>{% endif %}
+  <label for="username">账号（用户名）</label>
+  <input id="username" name="username" type="text" value="{{ username }}" required autofocus
+         autocomplete="username" spellcheck="false" placeholder="字母、数字、_ . @ -">
+  <label for="display_name">显示名（可选）</label>
+  <input id="display_name" name="display_name" type="text" value="" maxlength="60"
+         placeholder="想在报告里显示的名字">
+  <label for="email">邮箱（必填）</label>
+  <input id="email" name="email" type="email" value="{{ email }}" required
+         autocomplete="email" placeholder="用来收报告邮件和找回密码验证码">
+  <label for="password">密码（至少 8 位）</label>
+  <input id="password" name="password" type="password" required autocomplete="new-password">
+  <label for="password2">确认密码</label>
+  <input id="password2" name="password2" type="password" required autocomplete="new-password">
+  <button type="submit">创建账号</button>
+  <div class="foot" style="text-align:center">已有账号？<a href="{{ url_for('auth.login') }}" style="color:var(--acc);text-decoration:none">返回登录</a></div>
+</form>
+</body>
+</html>

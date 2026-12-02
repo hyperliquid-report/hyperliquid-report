@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.venv/
+*.log
+.secret_key
+config.env
+.env
+*.db
+*.db-wal
+*.db-shm
+*.sqlite3
