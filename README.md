@@ -4,7 +4,7 @@
 >
 > 本项目已部署到公网，**无需安装、无需配置，打开即用**：
 >
-> 👉 **https://hyperliauid-report.xiuyuansoftware.com**
+> 👉 **https://hyperliquid-report.xiuyuansoftware.com**
 >
 > - 支持自助注册账号，添加你的 Hyperliquid 钱包地址即可查看交易分析
 > - 数据只读公开接口，不托管私钥、不发起交易、不签名
