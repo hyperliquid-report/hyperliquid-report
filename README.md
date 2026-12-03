@@ -1,5 +1,7 @@
 # Hyperliquid 交易分析看板（多用户 Web 版）
 
+> 📖 English documentation: [README.en.md](README.en.md)
+
 > 🌐 **在线体验（无需部署，直接可用）**
 >
 > 本项目已部署到公网，**无需安装、无需配置，打开即用**：
@@ -15,16 +17,15 @@
 
 ## 特性
 
-# Hyperliquid 交易分析看板（多用户 Web 版）
-
 本项目是可以长期部署的动态服务：
     **输入地址即时增量取数交易数据、即时归因、即时出图**；同时支持多用户、共享地址簿、邮件定时报告。
 > 本服务只读 Hyperliquid 公开信息接口，不托管私钥、不发起交易、不签名。看板仅供个人复盘，不构成投资建议。
 
-## 特性
-
-- **增量同步，不重复下载**：成交 / 资金费 / 权益快照 / 挂单全部入库 PostgreSQL。首次拉起始日期之后的全量，
+- **增量同步，不重复下载**：成交 / 资金费 / 权益快照 / 挂单全部入库（PostgreSQL / MySQL / OceanBase /
+  Oracle / SQL Server / SQLite 六选一）。首次拉起始日期之后的全量，
   之后每次只补「游标 − 2 小时 → 现在」的尾部窗口；起始日期调早也只补缺口那一段。
+- **一套 SQL 支持六种数据库**：业务代码只写一种标准 SQL，方言层自动翻译幂等写入（`ON CONFLICT` /
+  `ON DUPLICATE KEY UPDATE` / `MERGE INTO`）与占位符、建表语句也按目标库改写类型；换数据库不用改代码。
 - **多用户，各自独立**：首次打开在 `/setup` 创建管理员（邮箱必填）；登录页可**自助注册**；管理员可增删用户、
   重置密码。每个用户有自己的邮箱、地址簿和邮件报告设置，互相看不到。
 - **注销即清除**：用户可自行注销账号，账号、密码哈希、重置码、邮件设置、地址归属一并删除，报告缓存同步失效。
@@ -51,7 +52,7 @@ Browser ──GET /──────────────► index.html（�
                                    │        │                                        │
                                    │        └─► SyncEngine ──限速器──► hl/client.py ──┴─► api.hyperliquid.xyz/info
                                    │                 │
-                                   └─► hl/store.py ──┴─► PostgreSQL（hl_* 表）
+                                   └─► hl/store.py ──┴─► 数据库（hl_* 表：PostgreSQL / MySQL / OceanBase / Oracle / SQL Server / SQLite）
 ```
 
 几个关键设计：
@@ -82,7 +83,19 @@ Browser ──GET /──────────────► index.html（�
 
 ### 1. 准备数据库
 
-需要一个可连的 PostgreSQL（应用不内置数据库）：
+应用不内置数据库，支持六种主流关系型数据库，**任选其一**，建表语句会在首次启动时按目标库自动改写并执行
+（MySQL 的 `VARCHAR` / Oracle 的 `VARCHAR2` / SQL Server 的 `NVARCHAR`、`MERGE` 幂等写入等，见「数据库选择」一节）：
+
+| 数据库 | 驱动（需安装） | 连接串写法（`HL_DATABASE_URL`） |
+| --- | --- | --- |
+| PostgreSQL | `psycopg`（随 `requirements.txt` 安装） | `postgresql://hl:密码@db-host:5432/hyperliquid` |
+| MySQL / MariaDB | `PyMySQL` | `mysql://hl:密码@db-host:3306/hyperliquid?charset=utf8mb4` |
+| OceanBase（MySQL 模式租户） | `PyMySQL` | `oceanbase://hl:密码@db-host:2881/hyperliquid` |
+| Oracle | `oracledb`（thin 模式，无需 Oracle 客户端） | `oracle://hl:密码@db-host:1521/服务名` |
+| SQL Server | `pyodbc` + 微软 ODBC Driver 17/18 | `sqlserver://sa:密码@db-host:1433/hyperliquid` |
+| SQLite（本机自测） | 标准库自带 | `sqlite:///绝对路径/hl.db` |
+
+以默认的 PostgreSQL 为例，先建库建账号：
 
 ```sql
 CREATE DATABASE hyperliquid;
@@ -90,7 +103,7 @@ CREATE USER hl WITH PASSWORD '换成强密码';
 GRANT ALL PRIVILEGES ON DATABASE hyperliquid TO hl;
 ```
 
-本地开发或跑测试可以不用 PostgreSQL：把连接串写成 `sqlite:///绝对路径/hl.db`，建表与查询是两边通用的一套 SQL。
+本地开发或跑测试可以不用 PostgreSQL：把连接串写成 `sqlite:///绝对路径/hl.db` 即可，全部功能通用。
 
 ### 2. 准备配置文件并启动
 
@@ -120,7 +133,8 @@ docker run --name hl-dashboard --restart always -d -p 8000:8000 \
 ```
 
 快速开始只配数据库：`HL_CACHE_URL` / `HL_QUEUE_URL` 留空就不启用缓存与队列，单进程即可跑通全部功能。
-表结构首次启动自动建，也可以手动执行 `psql "$HL_DATABASE_URL" -f db/schema.sql`。
+表结构首次启动自动建（六种数据库都支持自动建表）；PostgreSQL 也可以手动执行
+`psql "$HL_DATABASE_URL" -f db/schema.sql`，其它数据库无需手工执行任何脚本。
 
 > `config.env` 含数据库密码，已在 `.gitignore` / `.dockerignore` 里；不要提交，也不建议打进镜像（运行时用
 > `--env-file` 或挂载传入）。需要放到别处时用 `HL_CONFIG_FILE=/etc/hyperliquid/config.env` 指定。
@@ -131,8 +145,7 @@ docker run --name hl-dashboard --restart always -d -p 8000:8000 \
    这个页面只建账号，不填任何基础设施配置（SMTP 在 `config.env` 里）。提交即登录，初始化页随后自动失效。
 2. 右上角「地址簿」→ 粘贴钱包地址（`0x` 开头、42 位）+ 别名 → 保存，随后自动增量同步入库。
 3. 之后打开页面按地址簿自动加载；起始日期默认 `2026-09-18`，需要新数据点「分析」。
-4. 点页面顶部的「Hyperliquid 交易分析看板」标题或右侧「返回首页」回到初始页：清空当前报告与输入框，
-   不重新抓数、不改 URL 上的地址。
+4. 页面右上角可在中文 / English 之间切换界面语言（`HL_DEFAULT_LANG` 设默认值，浏览器选择会记在 Cookie 里）。
 
 ## 生产部署（与快速开始对比）
 
@@ -151,14 +164,18 @@ docker run --name hl-dashboard --restart always -d -p 8000:8000 \
 | 进程 | `python3 app.py` 单进程 | gunicorn 多 worker + `python3 -m hl.worker` + `python3 -m hl.scheduler` |
 | 出网限速 | 单进程内生效 | 集中在单个 worker 进程，`HL_API_RATE_MIN_MS` 按总量设置 |
 | 监听 / 证书 | `127.0.0.1:8000` 明文 HTTP | `0.0.0.0:8000` + Nginx / Caddy 反代 HTTPS，`HL_COOKIE_SECURE=1` |
-| 数据库 | 可用 sqlite 本地自测 | 独立 PostgreSQL + `pg_dump` 备份 |
+| 数据库 | 可用 sqlite 本地自测 | 独立数据库（六种任选）+ 各自导出工具备份（`pg_dump` / `mysqldump` / `expdp` 等） |
 | 首次同步 | 无感 | 先由一个实例或 `tools/sync.py` 补齐，避免多实例同时全量 |
 
 ### 生产配置：一个 `config.env` 管四类连接
 
 ```ini
-# ---- 1. 数据库（必填）----
+# ---- 1. 数据库（必填；六种任选其一，见「数据库选择」一节）----
 HL_DATABASE_URL=postgresql://hl:强密码@db-host:5432/hyperliquid
+# MySQL：      mysql://hl:强密码@db-host:3306/hyperliquid?charset=utf8mb4
+# OceanBase：  oceanbase://hl:强密码@ob-host:2881/hyperliquid     # MySQL 模式租户
+# Oracle：     oracle://hl:强密码@oracle-host:1521/ORCLPDB1      # 库名写服务名
+# SQL Server： sqlserver://sa:强密码@mssql-host:1433/hyperliquid
 
 # ---- 2. 外部缓存（Redis / Valkey / Memcached，选一个取消注释）----
 HL_CACHE_URL=redis://redis-host:6379/0
@@ -199,7 +216,7 @@ HL_API_RATE_MIN_MS=200   # 相邻两次 Hyperliquid 请求的最小间隔（0 = 
 
 | 配置 | 变量 | 页面上 |
 | --- | --- | --- |
-| 数据库 | `HL_DATABASE_URL`（或 `HL_PG_*`） | 不显示；连不上时提示去改 `config.env` |
+| 数据库 | `HL_DATABASE_URL`（或 `HL_DB_KIND` + `HL_DB_*` 分项、旧版 `HL_PG_*`） | 不显示；连不上时提示去改 `config.env` |
 | 缓存 | `HL_CACHE_URL` | 「系统设置」里只显示 driver |
 | 队列 | `HL_QUEUE_URL` / `HL_QUEUE_WORKER` / `HL_QUEUE_WORKERS` | 只显示 driver / worker 计数 |
 | 发件邮箱 | `HL_SMTP_*` | 只显示「已配置 / 未配置」，`POST /api/smtp` 返回 409 |
@@ -214,6 +231,7 @@ HL_API_RATE_MIN_MS=200   # 相邻两次 Hyperliquid 请求的最小间隔（0 = 
 ```bash
 pip install -r requirements.txt
 pip install redis kafka-python     # 按实际选的缓存 / 队列驱动安装
+pip install PyMySQL                # 数据库选 MySQL / OceanBase 时（Oracle 装 oracledb，SQL Server 装 pyodbc）
 
 # 1) Web（多进程；不用容器时直接本机跑）
 gunicorn -w 4 -k gthread --threads 8 -b 0.0.0.0:8000 app:app
@@ -264,6 +282,10 @@ Compose 里已经设好：
   只有 `down -v` 才会删卷；
 - 默认用 Redis 同时做缓存与队列；要换 Kafka / RabbitMQ / Memcached，把 `HL_QUEUE_URL` / `HL_CACHE_URL`
   指向外部服务，并删掉 compose 里的 `redis` 服务（或在 compose 里换成对应镜像）。
+- 数据库默认是 compose 里的 `postgres`；要换 **MySQL / OceanBase / Oracle / SQL Server**，把
+  `HL_DATABASE_URL` 指向外部数据库、删掉 `postgres` 服务与 `pgdata` 卷，并在 `Dockerfile` 里加装
+  对应驱动（`PyMySQL` / `oracledb` / `pyodbc`；SQL Server 容器还需安装微软 ODBC 驱动，
+  或改用自带驱动的镜像）。SQLite 部署时把连接串指向挂载进容器的文件路径。
 
 ### 上线检查
 
@@ -288,9 +310,80 @@ curl -s http://127.0.0.1:8000/api/health | python3 -m json.tool
 - 升级只需覆盖代码后重启：启动时自动补表、补列、执行幂等迁移，`hl_meta.schema_version` 会更新到最新。
 - schema 有改动时（改 `hl/schema.py`）需要重新生成 `db/schema.sql`：`python3 tools/dump_schema.py`，
   测试会校验两者一致。
-- 备份用 `pg_dump` 导出 `hl_*` 表；换库 / 清库等于重来。
+- 备份导出 `hl_*` 表：PostgreSQL 用 `pg_dump`，MySQL/OceanBase 用 `mysqldump`，Oracle 用 `expdp`，
+  SQL Server 用 `sqlcmd`/`bcp` 或 SSMS 导出；换库 / 清库等于重来（历史数据要自行迁移）。
 
 ## 功能说明
+
+### 数据库选择：六种主流关系型数据库
+
+业务代码（`hl/store.py`、`hl/schema.py`）只写一种标准 SQL（`%s` 占位符 +
+`INSERT ... ON CONFLICT ... DO NOTHING / DO UPDATE`、`LIMIT 1`），`hl/dialects.py` 按目标库翻译：
+
+| 数据库 | 幂等写入翻译成 | 占位符 | 建表类型改写 |
+| --- | --- | --- | --- |
+| PostgreSQL | `ON CONFLICT`（原样） | `%s` | 原样 |
+| SQLite | `ON CONFLICT`（≥ 3.24 原生支持） | `?` | 原样 |
+| MySQL / OceanBase | `ON DUPLICATE KEY UPDATE`（`EXCLUDED.x` → `VALUES(x)`） | `%s` | `TEXT` 主键 / 索引列 → `VARCHAR(n)`；保留字 `key` 加反引号 |
+| Oracle | `MERGE INTO ... USING (SELECT :n ... FROM DUAL)` | `:1 :2…` | `TEXT` → `VARCHAR2(n CHAR)` / `CLOB`，`BIGINT` → `NUMBER(19)`，空串约束去掉 |
+| SQL Server | `MERGE INTO ... WITH (HOLDLOCK) USING (VALUES (?,...))` | `?` | `TEXT` → `NVARCHAR(n)` / `NVARCHAR(MAX)`，`LIMIT 1` → `SELECT TOP 1` |
+
+连接串（写在 `config.env` 的 `HL_DATABASE_URL`，不想写长串可用 `HL_DB_KIND` + `HL_DB_HOST` 等分项变量）：
+
+```ini
+# PostgreSQL（默认推荐；驱动 psycopg 随 requirements.txt 安装）
+HL_DATABASE_URL=postgresql://hl:密码@db-host:5432/hyperliquid?sslmode=require
+
+# MySQL / MariaDB（pip install PyMySQL）
+HL_DATABASE_URL=mysql://hl:密码@db-host:3306/hyperliquid?charset=utf8mb4
+
+# OceanBase，MySQL 模式租户（pip install PyMySQL；Oracle 模式租户暂不支持）
+HL_DATABASE_URL=oceanbase://hl:密码@ob-host:2881/hyperliquid
+
+# Oracle（pip install oracledb；thin 模式无需安装 Oracle 客户端，库名写服务名）
+HL_DATABASE_URL=oracle://hl:密码@oracle-host:1521/ORCLPDB1
+
+# SQL Server（pip install pyodbc；mssql:// 前缀等价）
+HL_DATABASE_URL=sqlserver://sa:密码@mssql-host:1433/hyperliquid
+
+# SQLite（零依赖；三个斜杠=相对路径，四个斜杠=绝对路径）
+HL_DATABASE_URL=sqlite:////var/lib/hyperliquid/report.db
+```
+
+**驱动安装**（除 PostgreSQL / SQLite 外都是可选依赖，按所选数据库装一个即可）：
+
+```bash
+pip install PyMySQL        # MySQL / MariaDB / OceanBase（MySQL 模式）
+pip install oracledb       # Oracle 19c+（thin 模式；老版本 Oracle 可用 thick 模式自配客户端）
+pip install pyodbc         # SQL Server（还需系统级 ODBC 驱动，见下）
+```
+
+**SQL Server 的 ODBC 驱动**（Linux 上先装微软驱动，容器里可挂载或用带驱动的镜像）：
+
+```bash
+# Ubuntu / Debian（微软官方源）
+curl -sSL -O https://packages.microsoft.com/config/ubuntu/$(. /etc/os-release; echo $VERSION_ID)/packages-microsoft-prod.deb
+sudo dpkg -i packages-microsoft-prod.deb && sudo apt-get update
+sudo apt-get install -y msodbcsql18 unixodbc-dev
+# 代码会依次尝试 ODBC Driver 18 / 17 / FreeTDS，自签证书默认 TrustServerCertificate=yes
+```
+
+**各库注意事项**：
+
+- **MySQL**：建库时建议 `utf8mb4` 字符集（连接串默认也是）；连接串里 `charset=` 可覆盖。
+  表/索引重复创建由启动逻辑自动容忍（幂等）。
+- **OceanBase**：走 MySQL 协议（`oceanbase://`，默认端口 2881），请用 **MySQL 模式租户**连接；
+  Oracle 模式租户的语法差异较大，暂未适配。
+- **Oracle**：库名位置写**服务名**（service name），如 `ORCLPDB1`，不是 SID；用户需要有
+  `CREATE TABLE / CREATE INDEX` 权限（用自带表空间即可）。`oracledb` thin 模式支持 Oracle 12.1+，
+  无需装 Oracle Instant Client。
+- **SQL Server**：`sqlserver://` 与 `mssql://` 均可；需要系统装有微软 ODBC Driver 17/18（或 FreeTDS）。
+- **SQLite**：零依赖、单人自部署足够；多进程（gunicorn 多 worker）并发写时性能一般，
+  生产多用户场景建议换 PostgreSQL / MySQL。
+- **换数据库 = 换个连接串**：表结构首次启动自动建；但**数据不会自动迁移**，
+  需要搬历史数据时先在旧库导出（`pg_dump` / `mysqldump` 等）再自行导入。
+- `db/schema.sql` 是 PostgreSQL 方言的「正本」导出（`tools/dump_schema.py`），
+  仅给 PostgreSQL 手工建表用；其它数据库直接启动应用自动建表即可。
 
 ### 地址簿：共享地址，单份数据
 
@@ -542,7 +635,7 @@ hyperliquid-web/
 ├─ config.env.example      部署配置样例：数据库 / 缓存 / 队列 / SMTP（复制成 config.env 使用）
 ├─ docker-compose.yml      PostgreSQL + Redis + Web + worker + scheduler 一键部署
 ├─ hl/
-│  ├─ db.py                数据库连接层：PostgreSQL（psycopg3 / psycopg2）+ 本地 sqlite
+│  ├─ db.py                数据库连接层：六种数据库统一接入（PostgreSQL / MySQL / OceanBase / Oracle / SQL Server / SQLite）
 │  ├─ schema.py            表结构（schema v4）、索引与旧库迁移
 │  ├─ store.py             读写 SQL：账户与多对多归属、成交、资金费、快照、挂单、游标、用户、设置、重置码
 │  ├─ sync.py              增量同步引擎：尾部窗口 + 缺口回补 + 失败不推游标；出网前限速
@@ -554,6 +647,8 @@ hyperliquid-web/
 │  ├─ ratelimit.py         出网限速器：最小间隔，值来自 HL_API_RATE_MIN_MS
 │  ├─ worker.py            队列消费者：应用内线程或独立进程 python3 -m hl.worker
 │  ├─ auth.py              鉴权：/setup、/login、/register、注销、找回密码、会话、登录限流
+│  ├─ i18n.py              界面双语：zh → en 词典、Cookie hl_lang、HL_DEFAULT_LANG
+│  ├─ dialects.py          SQL 方言翻译：一套标准 SQL → 六种数据库（幂等写入 / 占位符 / 建表类型）
 │  ├─ mailer.py            邮件报告：读配置文件的 SMTP、每用户订阅设置、发送、邮件 HTML 渲染
 │  ├─ scheduler.py         邮件定时发送：后台线程 + 跨进程锁（可独立进程运行）
 │  └─ config.py            地址格式校验（账户只从页面添加）
@@ -611,6 +706,7 @@ hyperliquid-web/
 | `HL_MAX_ACCOUNTS` | `10` | 单次最多分析账户数 |
 | `HL_AUTOLOAD` | `1` | 打开首页是否自动加载地址簿；`0` 只显示按钮 |
 | `HL_OPEN_REG` | `1` | 是否开放自助注册；`0` 关闭 |
+| `HL_DEFAULT_LANG` | `zh` | 界面默认语言（`zh` 中文 / `en` English）；浏览器切换后记在 Cookie `hl_lang`，优先于本项。只影响页面界面，邮件报告与日志保持中文 |
 | `HL_QUEUE_WORKER` | `1` | 是否在应用内启动队列消费线程；多进程部署建议设 `0` |
 | `HL_QUEUE_WORKERS` | `1` | 应用内消费线程数（未配队列时无效） |
 | `HL_LOG_LEVEL` | `INFO` | 日志级别（`DEBUG` 会打印每次分页请求） |
@@ -638,9 +734,9 @@ hyperliquid-web/
 ## 测试
 
 ```bash
-python3 tests/test_db.py           # 存储层：建表 / 用户与设置 / 幂等 / 游标 / 缺口回补 / 共享地址 / 缓存 / 队列 / 限速
-python3 tests/test_api.py          # 接口与链路：初始化 / 鉴权 / 注册注销 / 共享地址 / 队列分发 / 限速 / 邮件 / 渲染
-node tests/test_url_state.js       # 前端：URL 状态、返回首页、地址簿自动加载
+python3 tests/test_db.py           # 存储层：建表 / 用户与设置 / 幂等 / 游标 / 缺口回补 / 共享地址 / 缓存 / 队列 / 限速 / 六库方言翻译
+python3 tests/test_api.py          # 接口与链路：初始化 / 鉴权 / 注册注销 / 共享地址 / 队列分发 / 限速 / 邮件 / 渲染 / 界面双语
+node tests/test_url_state.js       # 前端：URL 状态、重查、地址簿自动加载
 ```
 
 默认用 sqlite 与假驱动（不联网、不需要 PostgreSQL）。想用真 PostgreSQL 跑存储测试：

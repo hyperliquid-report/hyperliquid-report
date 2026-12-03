@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="{{ 'en' if lang == 'en' else 'zh-CN' }}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>注册账号 · Hyperliquid 交易分析</title>
+<title>{{ t("注册账号 · Hyperliquid 交易分析") }}</title>
 <style>
 :root{--bg:#0a0e13;--panel:#111922;--panel2:#0d141b;--line:#1d2833;
   --text:#e6edf3;--muted:#7d8b99;--up:#2fd3a8;--down:#ff5d6c;--acc:#4cc2ff}
@@ -29,27 +29,31 @@ button:hover{background:#22836c}
   padding:9px 11px;font-size:12.5px;line-height:1.6;margin-bottom:4px}
 .foot{margin-top:18px;padding-top:14px;border-top:1px solid var(--line);
   color:var(--muted);font-size:11.5px;line-height:1.7}
+.langsw{position:fixed;top:14px;right:18px;color:var(--muted);font-size:12px;
+  text-decoration:none;border:1px solid var(--line);border-radius:8px;padding:5px 10px}
+.langsw:hover{color:var(--text)}
 </style>
 </head>
 <body>
+<a class="langsw" href="/lang/{{ 'zh' if lang == 'en' else 'en' }}">{{ "中文" if lang == "en" else "English" }}</a>
 <form class="box" method="post" action="{{ url_for('auth.register') }}" autocomplete="off">
-  <h1>注册<span>自己的账号</span></h1>
-  {% if error %}<div class="err">{{ error }}</div>{% endif %}
-  <label for="username">账号（用户名）</label>
+  <h1>{{ t("注册") }}<span>{{ t("自己的账号") }}</span></h1>
+  {% if error %}<div class="err">{{ t(error) }}</div>{% endif %}
+  <label for="username">{{ t("账号（用户名）") }}</label>
   <input id="username" name="username" type="text" value="{{ username }}" required autofocus
-         autocomplete="username" spellcheck="false" placeholder="字母、数字、_ . @ -">
-  <label for="display_name">显示名（可选）</label>
+         autocomplete="username" spellcheck="false" placeholder="{{ t("字母、数字、_ . @ -") }}">
+  <label for="display_name">{{ t("显示名（可选）") }}</label>
   <input id="display_name" name="display_name" type="text" value="" maxlength="60"
-         placeholder="想在报告里显示的名字">
-  <label for="email">邮箱（必填）</label>
+         placeholder="{{ t("想在报告里显示的名字") }}">
+  <label for="email">{{ t("邮箱（必填）") }}</label>
   <input id="email" name="email" type="email" value="{{ email }}" required
-         autocomplete="email" placeholder="用来收报告邮件和找回密码验证码">
-  <label for="password">密码（至少 8 位）</label>
+         autocomplete="email" placeholder="{{ t("用来收报告邮件和找回密码验证码") }}">
+  <label for="password">{{ t("新密码（至少 8 位）") }}</label>
   <input id="password" name="password" type="password" required autocomplete="new-password">
-  <label for="password2">确认密码</label>
+  <label for="password2">{{ t("确认密码") }}</label>
   <input id="password2" name="password2" type="password" required autocomplete="new-password">
-  <button type="submit">创建账号</button>
-  <div class="foot" style="text-align:center">已有账号？<a href="{{ url_for('auth.login') }}" style="color:var(--acc);text-decoration:none">返回登录</a></div>
+  <button type="submit">{{ t("创建账号") }}</button>
+  <div class="foot" style="text-align:center">{{ t("已有账号？") }}<a href="{{ url_for('auth.login') }}" style="color:var(--acc);text-decoration:none">{{ t("返回登录") }}</a></div>
 </form>
 </body>
 </html>

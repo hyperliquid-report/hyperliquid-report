@@ -10,6 +10,7 @@
 
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -177,8 +178,8 @@ def main():
     check("GET / 返回 200", r.status_code == 200)
     check("页面含看板容器", b'id="report"' in r.data)
     page_html = r.data.decode("utf-8")
-    check("标题可点回首页", 'id="brandHome"' in page_html and 'href="/"' in page_html)
-    check("有返回首页按钮", 'id="homeBtn"' in page_html and "返回首页" in page_html)
+    check("返回首页按钮已移除", 'id="homeBtn"' not in page_html
+          and 'id="brandHome"' not in page_html and "返回首页" not in page_html)
     check("页面不再有演示数据入口", 'id="demo"' not in page_html and "演示数据" not in page_html)
     check("不再展示归因副标题",
           "增量同步后做归因" not in page_html and "历史数据存在 PostgreSQL" not in page_html)
@@ -748,6 +749,59 @@ def main():
           and 'id="smtpStatus"' in page and 'id="rateStatus"' in page)
     check("多账户出现「全部」入口", 'data-all="1"' in page)
     A.STORE.delete_account(ADDR_B)
+
+    print("[界面双语（中文 / English）]")
+    def _body(html):  # 去掉 <script>（词典里中文键按设计会出现在注入的 JSON 里）
+        return re.sub(r"<script[\s\S]*?</script>", "", html)
+
+    ce = A.app.test_client()
+    ce.set_cookie("hl_lang", "en")
+    ce.post("/login", data={"username": "tester", "password": "testpass123"})
+    page = ce.get("/").data.decode("utf-8")
+    check("英文首页标题", "Hyperliquid Trading Analytics" in page)
+    check("英文首页 html lang=en", '<html lang="en">' in page)
+    check("英文首页正文无中文", "地址簿" not in _body(page) and "净盈亏" not in _body(page))
+    check("英文首页注入词典与语言标记", "window.HL_I18N" in page and '"Net PnL"' in page
+          and 'window.HL_LANG = "en"' in page)
+    check("英文首页切回中文按钮", 'id="langBtn"' in page and ">中文<" in page)
+
+    ce.get("/logout")
+    page = ce.get("/login").data.decode("utf-8")
+    check("英文登录页", "Sign in · Hyperliquid Trading Analytics" in page
+          and "Create your own account" in page)
+    page = ce.get("/forgot").data.decode("utf-8")
+    check("英文找回密码页", "Forgot password · Hyperliquid Trading Analytics" in page)
+    page = ce.get("/register").data.decode("utf-8")
+    check("英文注册页", "Create account · Hyperliquid" in page and "注册" not in _body(page))
+
+    # 默认（无 Cookie）是中文
+    cz = A.app.test_client()
+    page = cz.get("/login").data.decode("utf-8")
+    check("默认中文登录页", "登录 · Hyperliquid 交易分析" in page and '<html lang="zh-CN">' in page)
+
+    # /lang/<code> 写 Cookie 并跳回来源页
+    cl = A.app.test_client()
+    r = cl.get("/lang/en", headers={"Referer": "/login"})
+    check("/lang/en 重定向回来源页", r.status_code in (301, 302, 303)
+          and r.headers.get("Location") == "/login",
+          "%s %s" % (r.status_code, r.headers.get("Location")))
+    sc = r.headers.get("Set-Cookie", "")
+    check("/lang/en 写一年 Cookie", "hl_lang=en" in sc and "31536000" in sc, sc)
+    check("Cookie 生效", "Sign in" in cl.get("/login").data.decode("utf-8"))
+    cl.get("/lang/zh")
+    check("切回中文生效", "登录" in cl.get("/login").data.decode("utf-8"))
+
+    # 服务端报错信息也跟着语言走
+    r = cl.post("/login", data={"username": "tester", "password": "wrong-password"})
+    check("中文登录失败报错", r.status_code == 401 and "账号或密码不正确" in r.get_data(as_text=True))
+    r = ce.post("/login", data={"username": "tester", "password": "wrong-password-2"})
+    check("英文登录失败报错", r.status_code == 401
+          and "Incorrect username or password" in r.get_data(as_text=True))
+
+    # 外部 Referer 安全回退到首页（单独用客户端，避免改掉上面的语言 Cookie）
+    r = A.app.test_client().get("/lang/en", headers={"Referer": "https://evil.example.com/x"})
+    check("外部 Referer 回首页", r.headers.get("Location") == "/", r.headers.get("Location"))
+
 
     print("[前端渲染（同一套 JS 代码导出快照）]")
     if not _which("node"):

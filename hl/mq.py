@@ -22,6 +22,8 @@ import datetime as dt
 import json
 import logging
 import os
+import threading
+import time
 
 log = logging.getLogger("hl.mq")
 
@@ -227,7 +229,16 @@ class KafkaQueue(QueueBackend):
 
 
 class RabbitQueue(QueueBackend):
-    """RabbitMQ（pika）：queue hl-sync-jobs。"""
+    """RabbitMQ（pika）：queue hl-sync-jobs。
+
+    长连接的三个坑（都在这处理掉）：
+    1. 空闲不掉心跳：BlockingConnection 只在 I/O 循环里发心跳，Web 平时不发布任务，
+       服务端约 2 个心跳周期后就判定失联并 RST，下次 publish 抛 ConnectionResetError(104)。
+       → 后台 keepalive 线程定期 process_data_events()，连接断开时静默重连。
+    2. 非线程安全：gunicorn gthread 多线程共用一个 BlockingConnection，并发 publish 会踩坏
+       连接状态。→ 所有访问都过同一把锁。
+    3. 半开连接写不出去会卡死请求线程：socket_timeout=5 兜底，失败后重连重试一次。
+    """
 
     name = "rabbitmq"
 
@@ -239,12 +250,22 @@ class RabbitQueue(QueueBackend):
         hostpart = hosts[0] if hosts else "127.0.0.1:5672"
         host, _, rest = hostpart.partition("/")
         hostname, _, port = host.partition(":")
+        self.heartbeat = 30
         self.params = pika.ConnectionParameters(
             host=hostname or "127.0.0.1", port=int(port or 5672),
             virtual_host=rest or "/",
             credentials=pika.PlainCredentials(user or "guest", password or "guest"),
-            heartbeat=60, blocked_connection_timeout=10)
+            # 心跳必须开着（配合下面的 keepalive 线程），否则代理/服务端会掐掉空闲连接
+            heartbeat=self.heartbeat, blocked_connection_timeout=10,
+            # 关键：不设 socket 超时时，往一条半开连接上 basic_publish 可能卡住请求线程很久；
+            # 设成 5 秒后失败会立刻抛异常，走下面的重连重试。
+            socket_timeout=5, connection_attempts=2, retry_delay=1)
+        self._lock = threading.RLock()
+        self.conn = None
+        self.ch = None
         self._connect()
+        self._keepalive = None
+        self._start_keepalive()
 
     def _connect(self):
         import pika
@@ -252,48 +273,92 @@ class RabbitQueue(QueueBackend):
         self.ch = self.conn.channel()
         self.ch.queue_declare(queue=TOPIC, durable=True)
 
+    def _start_keepalive(self):
+        """后台线程定期走一遍 I/O，让心跳真的发出去；断开就重连。"""
+        if self._keepalive is not None:
+            return
+
+        def loop():
+            interval = max(5, int(self.heartbeat / 2) or 10)
+            while True:
+                time.sleep(interval)
+                with self._lock:
+                    try:
+                        self.conn.process_data_events(time_limit=0)
+                    except Exception as exc:  # noqa: BLE001
+                        log.info("RabbitMQ 空闲连接已断开（%s），重连中", exc)
+                        try:
+                            self._connect()
+                        except Exception as exc2:  # noqa: BLE001
+                            log.warning("RabbitMQ keepalive 重连失败：%s", exc2)
+
+        t = threading.Thread(target=loop, name="rmq-keepalive", daemon=True)
+        t.start()
+        self._keepalive = t
+
+    def _publish_once(self, pika, body, props):
+        """确保连接还活着再发：先空转一次 I/O，死连接会在这里抛出并触发重连。"""
+        probe = getattr(self.conn, "process_data_events", None)
+        if probe is not None:
+            probe(time_limit=0)  # 已断开时抛 StreamLostError / ConnectionResetError
+        self.ch.basic_publish(exchange="", routing_key=TOPIC,
+                              body=body, properties=props)
+
     def publish(self, job_json):
+        """投递一条任务。失败时先重连再试一次，两次都失败才返回 False。
+
+        永不抛异常、永不长时间阻塞（socket 超时 5 秒）。
+        """
         import pika  # 延迟导入：publish 里也要用 BasicProperties，别依赖别处的局部导入
-        try:
-            self.ch.basic_publish(exchange="", routing_key=TOPIC,
-                                  body=job_json.encode("utf-8"),
-                                  properties=pika.BasicProperties(delivery_mode=2))
-            return True
-        except Exception as exc:  # noqa: BLE001
-            log.warning("RabbitMQ 入队失败：%s", exc)
-            try:
-                self._connect()
-            except Exception:  # noqa: BLE001
-                pass
-            return False
+        body = job_json.encode("utf-8")
+        props = pika.BasicProperties(delivery_mode=2)
+        with self._lock:
+            for attempt in (1, 2):
+                try:
+                    self._publish_once(pika, body, props)
+                    return True
+                except Exception as exc:  # noqa: BLE001
+                    # 空闲后首次发布最常见：服务端已把连接掐掉，重连一次就恢复，属正常情况
+                    log.debug("RabbitMQ 入队失败（第 %d 次）：%s", attempt, exc)
+                    if attempt == 1:
+                        try:
+                            self._connect()
+                        except Exception as exc2:  # noqa: BLE001
+                            log.warning("RabbitMQ 重连失败：%s", exc2)
+            log.warning("RabbitMQ 入队失败：重连后仍不可用，本次改为请求内同步")
+        return False
 
     def consume(self, timeout=5):
         import time
         deadline = time.monotonic() + max(1, int(timeout))
-        try:
-            while time.monotonic() < deadline:
-                method, _props, body = self.ch.basic_get(TOPIC, auto_ack=True)
+        while time.monotonic() < deadline:
+            try:
+                with self._lock:
+                    method, _props, body = self.ch.basic_get(TOPIC, auto_ack=True)
                 if body is not None:
                     job = decode_job(body)
                     if job:
                         return job
-                time.sleep(0.2)
-        except Exception as exc:  # noqa: BLE001
-            log.warning("RabbitMQ 出队失败：%s", exc)
-            try:
-                self._connect()
-            except Exception:  # noqa: BLE001
-                pass
+            except Exception as exc:  # noqa: BLE001
+                log.warning("RabbitMQ 出队失败：%s", exc)
+                with self._lock:
+                    try:
+                        self._connect()
+                    except Exception:  # noqa: BLE001
+                        pass
+            time.sleep(0.2)
         return None
 
     def info(self):
-        return {"driver": "rabbitmq", "queue": TOPIC}
+        return {"driver": "rabbitmq", "queue": TOPIC, "heartbeat": self.heartbeat}
 
     def close(self):
-        try:
-            self.conn.close()
-        except Exception:  # noqa: BLE001
-            pass
+        self._keepalive = None
+        with self._lock:
+            try:
+                self.conn.close()
+            except Exception:  # noqa: BLE001
+                pass
 
 
 class RocketQueue(QueueBackend):
@@ -373,10 +438,12 @@ def queue_from_env(env=None):
             logging.getLogger("kafka").setLevel(getattr(logging, lvl.upper(), logging.WARNING))
             return KafkaQueue(url)
         if scheme in ("rabbitmq", "amqp"):
-            # pika 的 INFO 日志同样很吵（每次连接/重连都刷屏），默认压到 WARNING
+            # pika 每次断开/重连都会在 ERROR 级别打整页堆栈（ConnectionResetError 104），
+            # 而重连已由 RabbitQueue 自己处理，这些堆栈纯属噪音：默认压到 CRITICAL。
+            # 排查连接问题需要细节时设 HL_RABBITMQ_LOG_LEVEL=ERROR/INFO/DEBUG。
             lvl = (env.get("HL_RABBITMQ_LOG_LEVEL") or
-                   ("DEBUG" if (env.get("HL_LOG_LEVEL") or "").upper() == "DEBUG" else "WARNING"))
-            logging.getLogger("pika").setLevel(getattr(logging, lvl.upper(), logging.WARNING))
+                   ("DEBUG" if (env.get("HL_LOG_LEVEL") or "").upper() == "DEBUG" else "CRITICAL"))
+            logging.getLogger("pika").setLevel(getattr(logging, lvl.upper(), logging.CRITICAL))
             return RabbitQueue(url)
         if scheme == "rocketmq":
             return RocketQueue(url)

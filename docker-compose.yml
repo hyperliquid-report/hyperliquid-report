@@ -12,10 +12,9 @@ x-app-env: &app-env
   HL_QUEUE_WORKER: "0"
   HL_EMAIL_SCHEDULER: "0"
 
+# 基础配置：不再包含 build，只定义运行时的公共部分
 x-app-base: &app-base
   image: hl-dashboard:local
-  build:
-    context: .
   env_file:
     - ./config.env
   restart: unless-stopped
@@ -48,8 +47,11 @@ services:
       retries: 10
     restart: unless-stopped
 
+  # ── 唯一执行构建的服务 ──────────────────────────────
   web:
     <<: *app-base
+    build:
+      context: .
     environment:
       <<: *app-env
       HL_HOST: "0.0.0.0"
@@ -62,12 +64,16 @@ services:
       redis:
         condition: service_healthy
 
+  # ── 复用 web 构建出的镜像，跑不同命令 ────────────────
   worker:
     <<: *app-base
     environment:
       <<: *app-env
+      HL_QUEUE_WORKER: "1"
     command: ["python3", "-m", "hl.worker"]
     depends_on:
+      web:
+        condition: service_started
       postgres:
         condition: service_healthy
       redis:
@@ -77,8 +83,11 @@ services:
     <<: *app-base
     environment:
       <<: *app-env
+      HL_EMAIL_SCHEDULER: "1"
     command: ["python3", "-m", "hl.scheduler"]
     depends_on:
+      web:
+        condition: service_started
       postgres:
         condition: service_healthy
 
