@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="{{ 'en' if lang == 'en' else 'zh-CN' }}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Hyperliquid 交易分析看板</title>
+<title>{{ t("Hyperliquid 交易分析看板") }}</title>
 <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
 </head>
 <body>
@@ -11,194 +11,194 @@
 
   <header class="top">
     <div class="brand">
-      <h1><a href="/" id="brandHome" title="返回首页">Hyperliquid 交易分析<span>看板</span></a></h1>
+      <h1>{{ t("Hyperliquid 交易分析") }}<span>{{ t("看板") }}</span></h1>
       <div class="sub" id="meta"></div>
     </div>
 
     <form id="query" class="query" autocomplete="off">
       <input id="addr" name="addr" spellcheck="false"
-             placeholder="0x… 或 主力=0x…（多个用空格分隔）">
-      <input id="since" name="since" type="date" value="{{ default_since }}" title="起始日期">
-      <button type="submit">分析</button>
+             placeholder="{{ t("0x… 或 主力=0x…（多个用空格分隔）") }}">
+      <input id="since" name="since" type="date" value="{{ default_since }}" title="{{ t("起始日期") }}">
+      <button type="submit">{{ t("分析") }}</button>
     </form>
 
     <div class="ctrl">
-      <button type="button" id="homeBtn" class="ghost" title="返回首页">返回首页</button>
-      <button type="button" id="bookBtn" class="ghost" title="管理账户与增量同步">地址簿</button>
-      <button type="button" id="mailBtn" class="ghost" title="定时把报告发到邮箱">邮件报告</button>
-      <button type="button" id="setBtn" class="ghost" title="个人资料 / 密码 / 用户管理">系统设置</button>
+      <button type="button" id="bookBtn" class="ghost" title="{{ t("管理账户与增量同步") }}">{{ t("地址簿") }}</button>
+      <button type="button" id="mailBtn" class="ghost" title="{{ t("定时把报告发到邮箱") }}">{{ t("邮件报告") }}</button>
+      <button type="button" id="setBtn" class="ghost" title="{{ t("个人资料 / 密码 / 用户管理") }}">{{ t("系统设置") }}</button>
+      <button type="button" id="langBtn" class="ghost" title="{{ t("切换界面语言") }}">{{ "中文" if lang == "en" else "English" }}</button>
       {% if current_user %}
-      <span class="who" title="当前登录账号">{{ current_user_label }}</span>
+      <span class="who" title="{{ t("当前登录账号") }}">{{ current_user_label }}</span>
       <form class="logout" method="post" action="{{ url_for('auth.logout') }}">
-        <button type="submit" title="退出登录">退出</button>
+        <button type="submit" title="{{ t("退出登录") }}">{{ t("退出") }}</button>
       </form>
       {% endif %}
     </div>
   </header>
 
   <details id="mailPanel" class="mail-panel" hidden>
-    <summary>邮件报告设置</summary>
+    <summary>{{ t("邮件报告设置") }}</summary>
     <div class="mail-body">
       <div class="mail-row">
-        <label class="b">启用定时发送
+        <label class="b">{{ t("启用定时发送") }}
           <input type="checkbox" id="mailEnabled">
         </label>
-        <label class="b">频率
+        <label class="b">{{ t("频率") }}
           <select id="mailMode">
-            <option value="daily">每天定时</option>
-            <option value="interval">每隔 N 小时</option>
+            <option value="daily">{{ t("每天定时") }}</option>
+            <option value="interval">{{ t("每隔 N 小时") }}</option>
           </select>
         </label>
-        <label class="b">发送时间
+        <label class="b">{{ t("发送时间") }}
           <input type="time" id="mailTime" value="08:30">
         </label>
-        <label class="b">间隔（小时）
+        <label class="b">{{ t("间隔（小时）") }}
           <input type="number" id="mailHours" min="1" max="168" value="6">
         </label>
       </div>
       <div class="mail-row">
-        <label class="b wide">收件邮箱（多个用逗号或空格分隔）
+        <label class="b wide">{{ t("收件邮箱（多个用逗号或空格分隔）") }}
           <input type="text" id="mailTo" placeholder="a@example.com, b@example.com" spellcheck="false">
         </label>
       </div>
       <div class="mail-row">
-        <label class="b">报告起始日期
+        <label class="b">{{ t("报告起始日期") }}
           <input type="date" id="mailSince">
         </label>
-        <label class="b wide">报告地址
-          <input type="text" id="mailAddr" placeholder="留空 = 地址簿全部账户；也可自定义，空格分隔" spellcheck="false">
+        <label class="b wide">{{ t("报告地址") }}
+          <input type="text" id="mailAddr" placeholder="{{ t("留空 = 地址簿全部账户；也可自定义，空格分隔") }}" spellcheck="false">
         </label>
       </div>
       <div class="mail-row btns">
-        <button type="button" id="mailSave">保存设置</button>
-        <button type="button" id="mailTest" class="ghost">发送测试邮件</button>
-        <button type="button" id="mailNow" class="ghost">立即发送报告</button>
+        <button type="button" id="mailSave">{{ t("保存设置") }}</button>
+        <button type="button" id="mailTest" class="ghost">{{ t("发送测试邮件") }}</button>
+        <button type="button" id="mailNow" class="ghost">{{ t("立即发送报告") }}</button>
       </div>
-      <p class="mini" id="mailStatus">未加载</p>
-      <p class="mini">发件 SMTP 在服务器上的 <code>config.env</code> 里统一配置（本页不提供修改入口）；收件邮箱是每个用户自己的邮箱。</p>
+      <p class="mini" id="mailStatus">{{ t("未加载") }}</p>
+      <p class="mini">{{ t("发件 SMTP 在服务器上的 config.env 里统一配置（本页不提供修改入口）；收件邮箱是每个用户自己的邮箱。") }}</p>
     </div>
   </details>
 
   <details id="setPanel" class="mail-panel" hidden>
-    <summary>系统设置（个人资料 / 密码 / 注销账号 / 用户管理 / 运行状态）</summary>
+    <summary>{{ t("系统设置（个人资料 / 密码 / 注销账号 / 用户管理 / 运行状态）") }}</summary>
     <div class="mail-body">
       <div class="mail-row">
-        <label class="b">我的显示名
-          <input type="text" id="meName" placeholder="显示名" spellcheck="false">
+        <label class="b">{{ t("我的显示名") }}
+          <input type="text" id="meName" placeholder="{{ t("显示名") }}" spellcheck="false">
         </label>
-        <label class="b">我的邮箱（收报告 + 找回密码验证码）
+        <label class="b">{{ t("我的邮箱（收报告 + 找回密码验证码）") }}
           <input type="email" id="meEmail" placeholder="you@example.com" spellcheck="false">
         </label>
-        <button type="button" id="meSave">保存资料</button>
+        <button type="button" id="meSave">{{ t("保存资料") }}</button>
       </div>
-      <p class="mini" id="meStatus">未加载</p>
+      <p class="mini" id="meStatus">{{ t("未加载") }}</p>
       <hr class="sep">
       <div class="mail-row">
-        <label class="b">原密码
+        <label class="b">{{ t("原密码") }}
           <input type="password" id="pwOld" autocomplete="current-password">
         </label>
-        <label class="b">新密码（至少 8 位）
+        <label class="b">{{ t("新密码（至少 8 位）") }}
           <input type="password" id="pwNew" autocomplete="new-password">
         </label>
-        <button type="button" id="pwSave" class="ghost">修改密码</button>
+        <button type="button" id="pwSave" class="ghost">{{ t("修改密码") }}</button>
       </div>
-      <p class="mini" id="pwStatus">想换自己的密码就在这里改；忘记密码用登录页的「忘记密码」。</p>
+      <p class="mini" id="pwStatus">{{ t("想换自己的密码就在这里改；忘记密码用登录页的「忘记密码」。") }}</p>
       <hr class="sep">
       <div class="mail-row">
-        <label class="b">注销账号（输入登录密码确认）
+        <label class="b">{{ t("注销账号（输入登录密码确认）") }}
           <input type="password" id="delPass" autocomplete="current-password"
-                 placeholder="输入密码后点「注销并清除数据」">
+                 placeholder="{{ t("输入密码后点「注销并清除数据」") }}">
         </label>
-        <button type="button" id="delMe" class="danger">注销并清除数据</button>
+        <button type="button" id="delMe" class="danger">{{ t("注销并清除数据") }}</button>
       </div>
-      <p class="mini" id="delStatus">注销后你的账号、邮箱设置、地址归属等一切痕迹都会清除；
-        地址数据只有在所有用户都不再持有时才会彻底删除。操作不可恢复，请谨慎。</p>
+      <p class="mini" id="delStatus">{{ t("注销后你的账号、邮箱设置、地址归属等一切痕迹都会清除；
+        地址数据只有在所有用户都不再持有时才会彻底删除。操作不可恢复，请谨慎。") }}</p>
       <hr class="sep">
       <div id="smtpBlock">
-        <p class="mini">发件 SMTP（只读）：只在服务器上的 <code>config.env</code> 里配置，本页不提供修改入口。</p>
-        <p class="mini" id="smtpStatus">未加载</p>
+        <p class="mini">{{ t("发件 SMTP（只读）：只在服务器上的 config.env 里配置，本页不提供修改入口。") }}</p>
+        <p class="mini" id="smtpStatus">{{ t("未加载") }}</p>
       </div>
 
       <hr class="sep" id="userSep">
       <div id="userBlock">
-        <p class="mini">用户管理（管理员）：每个用户用自己的邮箱收报告、找回密码，地址簿各管各的。</p>
+        <p class="mini">{{ t("用户管理（管理员）：每个用户用自己的邮箱收报告、找回密码，地址簿各管各的。") }}</p>
         <div class="mail-row">
-          <label class="b">新用户名
-            <input type="text" id="nuName" placeholder="如 ops" spellcheck="false">
+          <label class="b">{{ t("新用户名") }}
+            <input type="text" id="nuName" placeholder="{{ t("如 ops") }}" spellcheck="false">
           </label>
-          <label class="b">邮箱
+          <label class="b">{{ t("邮箱") }}
             <input type="email" id="nuEmail" placeholder="ops@example.com" spellcheck="false">
           </label>
-          <label class="b">初始密码（至少 8 位）
+          <label class="b">{{ t("初始密码（至少 8 位）") }}
             <input type="password" id="nuPass" autocomplete="new-password">
           </label>
-          <label class="b">角色
+          <label class="b">{{ t("角色") }}
             <select id="nuRole">
-              <option value="user">普通用户</option>
-              <option value="admin">管理员</option>
+              <option value="user">{{ t("普通用户") }}</option>
+              <option value="admin">{{ t("管理员") }}</option>
             </select>
           </label>
-          <button type="button" id="nuAdd">新增用户</button>
+          <button type="button" id="nuAdd">{{ t("新增用户") }}</button>
         </div>
         <div id="userList"></div>
-        <p class="mini" id="userStatus">未加载</p>
+        <p class="mini" id="userStatus">{{ t("未加载") }}</p>
         <hr class="sep">
-        <p class="mini" id="rateStatus">未加载。限速只读，值来自 <code>config.env</code> 的 <code>HL_API_RATE_MIN_MS</code>。</p>
-        <p class="mini" id="infraStatus">缓存 / 消息队列状态：未加载。</p>
+        <p class="mini" id="rateStatus">{{ t("未加载。限速只读，值来自 config.env 的 HL_API_RATE_MIN_MS。") }}</p>
+        <p class="mini" id="infraStatus">{{ t("缓存 / 消息队列状态：未加载。") }}</p>
       </div>
     </div>
   </details>
 
   <details id="bookPanel" class="mail-panel" hidden>
-    <summary>账户与增量同步</summary>
+    <summary>{{ t("账户与增量同步") }}</summary>
     <div class="mail-body">
       <div class="mail-row">
-        <label class="b wide">钱包地址
-          <input type="text" id="acctAddr" placeholder="0x…（0x 开头共 42 位）" spellcheck="false">
+        <label class="b wide">{{ t("钱包地址") }}
+          <input type="text" id="acctAddr" placeholder="{{ t("0x…（0x 开头共 42 位）") }}" spellcheck="false">
         </label>
-        <label class="b">别名
-          <input type="text" id="acctLabel" placeholder="如：主账户">
+        <label class="b">{{ t("别名") }}
+          <input type="text" id="acctLabel" placeholder="{{ t("如：主账户") }}">
         </label>
-        <button type="button" id="acctAdd">添加账户</button>
+        <button type="button" id="acctAdd">{{ t("添加账户") }}</button>
       </div>
       <div id="acctList" class="acct-list"></div>
       <div class="mail-row btns">
-        <button type="button" id="acctSyncAll">全部增量同步</button>
-        <button type="button" id="acctReload" class="ghost">刷新列表</button>
+        <button type="button" id="acctSyncAll">{{ t("全部增量同步") }}</button>
+        <button type="button" id="acctReload" class="ghost">{{ t("刷新列表") }}</button>
       </div>
-      <p class="mini" id="acctStatus">未加载</p>
-      <p class="mini">成交、资金费、账户快照与挂单都存在外部 PostgreSQL。首次同步拉起始日期之后的全量，
-        之后每次只补「上次同步 − 2 小时」到现在的增量；主键去重，重复同步不会产生重复行。</p>
+      <p class="mini" id="acctStatus">{{ t("未加载") }}</p>
+      <p class="mini">{{ t("成交、资金费、账户快照与挂单都存在外部 PostgreSQL。首次同步拉起始日期之后的全量，
+        之后每次只补「上次同步 − 2 小时」到现在的增量；主键去重，重复同步不会产生重复行。") }}</p>
     </div>
   </details>
 
   <div id="book" class="book"{% if not accounts %} hidden{% endif %}>
-    <span class="book-label">地址簿</span>
+    <span class="book-label">{{ t("地址簿") }}</span>
     {% for a in accounts %}
     <button type="button" class="chip" data-address="{{ a.address }}" data-label="{{ a.label }}"
             title="{{ a.address }}">{{ a.label }}<span class="mini">{{ a.address[:8] }}…{{ a.address[-4:] }}</span></button>
     {% endfor %}
     {% if accounts|length > 1 %}
-    <button type="button" class="chip all" data-all="1">全部 {{ accounts|length }} 个账户</button>
+    <button type="button" class="chip all" data-all="1">{{ t("全部") }} {{ accounts|length }} {{ t("个账户") }}</button>
     {% endif %}
     {% if not accounts %}
-    <span class="mini">还没有账户：点右上角「地址簿」添加钱包地址，保存后会自动同步入库</span>
+    <span class="mini">{{ t("还没有账户：点右上角「地址簿」添加钱包地址，保存后会自动同步入库") }}</span>
     {% endif %}
   </div>
 
   <div id="status" class="status" hidden></div>
   <div id="empty" class="empty">
-    <p>粘贴一个 Hyperliquid 合约账户地址开始。<br>
-       还没有地址可以点右上角「地址簿」添加，保存后会自动同步入库。</p>
-    <p class="mini">多账户：<code>主力=0xabc… 波段=0xdef…</code> 用空格分隔，会自动汇总并给出相关性判断。</p>
+    <p>{{ t("粘贴一个 Hyperliquid 合约账户地址开始。") }}<br>
+       {{ t("还没有地址可以点右上角「地址簿」添加，保存后会自动同步入库。") }}</p>
+    <p class="mini">{{ t("多账户：") }}<code>主力=0xabc… 波段=0xdef…</code> {{ t("用空格分隔，会自动汇总并给出相关性判断。") }}</p>
   </div>
 
   <main id="report" hidden></main>
 
   <footer class="page-foot">
-    数据来自 Hyperliquid 公开 info 接口（<span class="mono">/info</span>），仅供个人复盘参考，不构成投资建议。
-    成交与资金费入库后按需增量同步，服务端缓存 {{ cache_ttl }} 秒；
-    存储：{% if storage.enabled %}<span class="mono">{{ storage.driver }}</span> v{{ storage.schema_version }}{% else %}<span class="down">未配置数据库</span>{% endif %}。
+    {{ t("数据来自 Hyperliquid 公开 info 接口（") }}<span class="mono">/info</span>{{ t("），仅供个人复盘参考，不构成投资建议。") }}
+    {{ t("成交与资金费入库后按需增量同步，服务端缓存") }} {{ cache_ttl }} {{ t("秒；") }}
+    {{ t("存储：") }}{% if storage.enabled %}<span class="mono">{{ storage.driver }}</span> v{{ storage.schema_version }}{% else %}<span class="down">{{ t("未配置数据库") }}</span>{% endif %}。
   </footer>
 </div>
 
@@ -206,7 +206,9 @@
 <script>window.HL_CONFIG = {
   since: "{{ default_since }}", tz: {{ default_tz }}, cacheTtl: {{ cache_ttl }},
   autoload: {{ 'true' if autoload else 'false' }}, accounts: {{ accounts|tojson }}
-};</script>
+};
+window.HL_LANG = "{{ lang }}";
+window.HL_I18N = {{ i18n_json|safe }};</script>
 <script src="{{ url_for('static', filename='js/app.js') }}"></script>
 </body>
 </html>

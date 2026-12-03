@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="{{ 'en' if lang == 'en' else 'zh-CN' }}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>初始化 · Hyperliquid 交易分析</title>
+<title>{{ t("初始化 · Hyperliquid 交易分析") }}</title>
 <style>
 :root{--bg:#0a0e13;--panel:#111922;--panel2:#0d141b;--line:#1d2833;
   --text:#e6edf3;--muted:#7d8b99;--up:#2fd3a8;--down:#ff5d6c;--acc:#4cc2ff}
@@ -32,44 +32,48 @@ button:hover{background:#22836c}
 details{margin-top:14px;border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--panel2)}
 summary{cursor:pointer;font-size:12.5px;color:#9aa9b7}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.langsw{position:fixed;top:14px;right:18px;color:var(--muted);font-size:12px;
+  text-decoration:none;border:1px solid var(--line);border-radius:8px;padding:5px 10px}
+.langsw:hover{color:var(--text)}
 </style>
 </head>
 <body>
+<a class="langsw" href="/lang/{{ 'zh' if lang == 'en' else 'en' }}">{{ "中文" if lang == "en" else "English" }}</a>
 <form class="box" method="post" action="{{ url_for('auth.setup') }}" autocomplete="off">
-  <h1>初始化 Hyperliquid <span>看板</span></h1>
-  <p class="hint">第一次打开需要创建管理员账号（存在数据库里），之后就用它登录。
-    数据库、缓存、队列、发件邮箱等基础设施配置全部写在 <code>config.env</code> 里，本页面不提供配置入口。</p>
-  {% if error %}<div class="err">{{ error }}</div>{% endif %}
+  <h1>{{ t("初始化 Hyperliquid 看板") }}</h1>
+  <p class="hint">{{ t("第一次打开需要创建管理员账号（存在数据库里），之后就用它登录。") }}
+    {{ t("数据库、缓存、队列、发件邮箱等基础设施配置全部写在 config.env 里，本页面不提供配置入口。") }}</p>
+  {% if error %}<div class="err">{{ t(error) }}</div>{% endif %}
 
-  <label for="username">管理员账号</label>
+  <label for="username">{{ t("管理员账号") }}</label>
   <input id="username" name="username" type="text" value="{{ username or 'admin' }}" required
          autofocus autocomplete="username" spellcheck="false">
   <div class="row">
     <div>
-      <label for="password">密码（至少 8 位）</label>
+      <label for="password">{{ t("新密码（至少 8 位）") }}</label>
       <input id="password" name="password" type="password" required autocomplete="new-password">
     </div>
     <div>
-      <label for="password2">再输一次</label>
+      <label for="password2">{{ t("再输一次") }}</label>
       <input id="password2" name="password2" type="password" required autocomplete="new-password">
     </div>
   </div>
-  <label for="email">邮箱（必填：接收报告邮件、找回密码的验证码）</label>
+  <label for="email">{{ t("邮箱（必填：接收报告邮件、找回密码的验证码）") }}</label>
   <input id="email" name="email" type="email" placeholder="you@example.com" required
          autocomplete="email" spellcheck="false">
-  <label for="display_name">显示名（可选）</label>
-  <input id="display_name" name="display_name" type="text" placeholder="如：赵雪青">
+  <label for="display_name">{{ t("显示名（可选）") }}</label>
+  <input id="display_name" name="display_name" type="text" placeholder="{{ t("如：赵雪青") }}">
 
-  <p class="hint">发件 SMTP 不在本页面配置：请在服务器上的 <code>config.env</code> 里写
-    <code>HL_SMTP_HOST</code> / <code>HL_SMTP_USER</code> / <code>HL_SMTP_PASS</code> 等，
-    然后重启服务{% if smtp_configured %}（当前已配置，页面上只能看到「已配置」）{% else %}（当前尚未配置，邮件报告与验证码暂不可用）{% endif %}。</p>
+  <p class="hint">{{ t("发件 SMTP 不在本页面配置：请在服务器上的 config.env 里写") }}
+    <code>HL_SMTP_HOST</code> / <code>HL_SMTP_USER</code> / <code>HL_SMTP_PASS</code> {{ t("等，") }}
+    {{ t("重启服务") }}{% if smtp_configured %}{{ t("（当前已配置，页面上只能看到「已配置」）") }}{% else %}{{ t("（当前尚未配置，邮件报告与验证码暂不可用）") }}{% endif %}。</p>
 
-  <button type="submit">创建管理员并进入</button>
+  <button type="submit">{{ t("创建管理员并进入") }}</button>
   <div class="foot">
     {% if db_missing %}
-    数据库尚未连接：请先在服务器上配置 <code>HL_DATABASE_URL</code> 或项目根目录的 <code>config.env</code>，然后重启服务。
+    {{ t("数据库尚未连接：请先在服务器上配置 HL_DATABASE_URL 或项目根目录的 config.env，然后重启服务。") }}
     {% else %}
-    密码只存 PBKDF2 哈希；邮箱、地址簿、邮件设置都存在数据库，之后随时可改。
+    {{ t("密码只存 PBKDF2 哈希；邮箱、地址簿、邮件设置都存在数据库，之后随时可改。") }}
     {% endif %}
   </div>
 </form>

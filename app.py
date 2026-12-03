@@ -82,9 +82,9 @@ HL_PG_USER/HL_PG_PASSWORD/HL_PG_SSLMODE）。本地开发/自测可用 sqlite://
 import logging
 import os
 
-from flask import Flask, jsonify, render_template, request
+from flask import Flask, jsonify, redirect, render_template, request
 
-from hl import auth, db as hldb, mailer, scheduler as email_scheduler
+from hl import auth, db as hldb, i18n as hli18n, mailer, scheduler as email_scheduler
 from hl import cache as hlcache
 from hl import mq as hlmq
 from hl import ratelimit as hlrate
@@ -245,6 +245,30 @@ if os.getenv("HL_EMAIL_SCHEDULER", "1") != "0" and STORE is not None:
 
 
 # --------------------------------------------------------------------- 工具
+# 界面语言：Cookie hl_lang > HL_DEFAULT_LANG；模板里 {{ t('中文') }}，JS 里 L('中文')
+@app.context_processor
+def _inject_lang():
+    lang = hli18n.lang_from_request()
+    return {"lang": lang, "t": lambda s: hli18n.t(s, lang),
+            "i18n_json": hli18n.js_json(lang)}
+
+
+@app.get("/lang/<code>")
+def set_lang(code):
+    """切换界面语言（登录页也能用）：写 Cookie 后回到来源页。"""
+    lang = "en" if (code or "").lower() == "en" else "zh"
+    target = request.referrer or "/"
+    internal = target.startswith("/") and not target.startswith("//")
+    if not internal and request.host_url:
+        internal = target.startswith(request.host_url)
+    if not internal:
+        target = "/"
+    resp = redirect(target)
+    resp.set_cookie(hli18n.COOKIE, lang, max_age=365 * 86400, samesite="Lax",
+                    secure=os.getenv("HL_COOKIE_SECURE", "0") == "1")
+    return resp
+
+
 def _user_accounts(username):
     """当前用户的地址簿（多用户版：每人只看自己的账户）。"""
     if STORE is None or not username:

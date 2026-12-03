@@ -6,6 +6,23 @@
   var cfg = window.HL_CONFIG || { since: "2026-09-18", tz: 8, cacheTtl: 60 };
   var $ = function (id) { return document.getElementById(id); };
 
+  /* ---------- 界面双语：词典由服务端注入（hl/i18n.py），zh 时为空表 ---------- */
+  var LANG = (window.HL_LANG === "en") ? "en" : "zh";
+  var DICT = window.HL_I18N || {};
+  function L(t) {
+    if (LANG === "en" && t && typeof t === "string" && DICT[t] != null) return DICT[t];
+    return t;
+  }
+  function LF(tpl, params) {
+    var out = L(tpl);
+    if (params) {
+      Object.keys(params).forEach(function (k) {
+        out = out.split("{" + k + "}").join(String(params[k]));
+      });
+    }
+    return out;
+  }
+
   var state = {
     args: null,          // 最近一次查询参数
     loading: false,
@@ -57,20 +74,22 @@
   function kpiGrid(d) {
     var s = d.stats, ac = d.account, multi = d.mode === "multi";
     var items = [
-      ["净盈亏", fmtUsd(s.net_pnl), "已实现 − 手续费 + 资金费", cls(s.net_pnl)],
-      ["毛已实现盈亏", fmtUsd(s.realized_pnl), "不含费用", cls(s.realized_pnl)],
-      ["手续费", fmtUsd(s.fee), "占毛盈亏 " + fmt(s.fee_ratio || 0, 1) + "%", ""],
-      ["资金费", fmtUsd(s.funding), "正=收取 负=支付", cls(s.funding)],
-      ["成交额", fmtK(s.volume), "名义金额合计", ""],
-      ["成交笔数", String(s.fills), "平仓类 " + s.closing_trades + " 笔", ""],
-      ["胜率", isNum(s.win_rate) ? fmt(s.win_rate, 1) + "%" : "—", s.winners + " 胜 / " + s.losers + " 负", ""],
-      ["盈亏比(PF)", s.payoff ? fmt(s.payoff, 2) : "—", "总盈利 ÷ 总亏损", ""],
-      ["均单笔盈亏比", (s.avg_win && s.avg_loss) ? fmt(s.avg_win / s.avg_loss, 2) : "—", "均盈利 ÷ 均亏损", ""],
-      ["总资产", fmtUsd(ac.total_assets), "界面「总余额」" + (multi ? "（" + d.accounts.length + " 个子账户合计）" : ""), ""],
-      ["可用余额", fmtUsd(ac.avail), "总余额 − 合约抵押", ""],
-      ["合约权益", fmtUsd(ac.account_value), "含未实现盈亏", ""],
-      ["占用保证金", fmtUsd(ac.margin_used), "持仓占用", ""],
-      ["合约可提", fmtUsd(ac.withdrawable), "合约账户可提取额", ""]
+      [L("净盈亏"), fmtUsd(s.net_pnl), L("已实现 − 手续费 + 资金费"), cls(s.net_pnl)],
+      [L("毛已实现盈亏"), fmtUsd(s.realized_pnl), L("不含费用"), cls(s.realized_pnl)],
+      [L("手续费"), fmtUsd(s.fee), LF("占毛盈亏 {v}%", {v: fmt(s.fee_ratio || 0, 1)}), ""],
+      [L("资金费"), fmtUsd(s.funding), L("正=收取 负=支付"), cls(s.funding)],
+      [L("成交额"), fmtK(s.volume), L("名义金额合计"), ""],
+      [L("成交笔数"), String(s.fills), LF("平仓类 {n} 笔", {n: s.closing_trades}), ""],
+      [L("胜率"), isNum(s.win_rate) ? fmt(s.win_rate, 1) + "%" : "—",
+       LF("{w} 胜 / {l} 负", {w: s.winners, l: s.losers}), ""],
+      [L("盈亏比(PF)"), s.payoff ? fmt(s.payoff, 2) : "—", L("总盈利 ÷ 总亏损"), ""],
+      [L("均单笔盈亏比"), (s.avg_win && s.avg_loss) ? fmt(s.avg_win / s.avg_loss, 2) : "—", L("均盈利 ÷ 均亏损"), ""],
+      [L("总资产"), fmtUsd(ac.total_assets),
+       L("界面「总余额」") + (multi ? LF("（{n} 个子账户合计）", {n: d.accounts.length}) : ""), ""],
+      [L("可用余额"), fmtUsd(ac.avail), L("总余额 − 合约抵押"), ""],
+      [L("合约权益"), fmtUsd(ac.account_value), L("含未实现盈亏"), ""],
+      [L("占用保证金"), fmtUsd(ac.margin_used), L("持仓占用"), ""],
+      [L("合约可提"), fmtUsd(ac.withdrawable), L("合约账户可提取额"), ""]
     ];
     return '<div class="kpis">' + items.map(function (k) {
       return '<div class="kpi"><div class="k">' + k[0] + '</div><div class="v ' + k[3] + '">' + k[1] +
@@ -98,7 +117,7 @@
     });
     var s = d.stats, ac = d.account;
     rows.push([
-      { html: "<b>合计</b>" },
+      { html: "<b>" + L("合计") + "</b>" },
       fmtUsd(ac.total_assets), fmtUsd(ac.avail), fmtUsd(ac.account_value),
       fmtUsd(ac.margin_used), fmtUsd(ac.withdrawable), fmtUsd(ac.pos_value),
       { text: fmtUsd(s.net_pnl), cls: cls(s.net_pnl) },
@@ -107,19 +126,20 @@
       s.payoff ? fmt(s.payoff, 2) : "—",
       String(d.positions.length)
     ]);
-    return "<h2>子账户对比</h2>" + table(
-      ["账户", "总资产（总余额）", "可用余额", "合约权益", "占用保证金", "合约可提", "仓位价值",
-       "净盈亏", "毛盈亏", "手续费", "成交额", "笔数", "胜率", "PF", "持仓"], rows, 1);
+    return "<h2>" + L("子账户对比") + "</h2>" + table(
+      [L("账户"), L("总资产（总余额）"), L("可用余额"), L("合约权益"), L("占用保证金"), L("合约可提"), L("仓位价值"),
+       L("净盈亏"), L("毛盈亏"), L("手续费"), L("成交额"), L("笔数"), L("胜率"), "PF", L("持仓")], rows, 1);
   }
 
   /* ---------------- 渲染：持仓 / 币种 / 单笔 ---------------- */
   function positionSection(d) {
-    if (!d.positions.length) return '<h2>当前持仓与风险</h2><div class="card muted">当前无持仓</div>';
+    if (!d.positions.length) return "<h2>" + L("当前持仓与风险") + '</h2><div class="card muted">' + L("当前无持仓") + "</div>";
     var multi = d.mode === "multi";
     var addrOf = {};
     d.accounts.forEach(function (a) { addrOf[a.label] = a.address; });
-    var headers = (multi ? ["账户"] : []).concat(
-      ["币种", "数量", "开仓价", "标记价", "名义价值", "未实现盈亏", "收益率", "杠杆", "强平价", "距强平"]);
+    var headers = (multi ? [L("账户")] : []).concat(
+      [L("币种"), L("数量"), L("开仓价"), L("标记价"), L("名义价值"), L("未实现盈亏"), L("收益率"),
+       L("杠杆"), L("强平价"), L("距强平")]);
     var rows = d.positions.map(function (p) {
       var row = [];
       if (multi) {
@@ -137,7 +157,7 @@
           cls: (p.liq_dist == null || p.liq_dist >= 15) ? "" : "down" }
       ]);
     });
-    return "<h2>当前持仓与风险</h2>" + table(headers, rows, 1);
+    return "<h2>" + L("当前持仓与风险") + "</h2>" + table(headers, rows, 1);
   }
 
   /* ---------------- 渲染：当前挂单 ---------------- */
@@ -150,29 +170,32 @@
 
     /* 每个账户挂了几单：0 单的账户也列出来，一眼看出谁没挂单 */
     var chips = (sum.by_account || []).map(function (x) {
-      var detail = x.n ? "（买 " + x.buy + " / 卖 " + x.sell + "）" : "";
+      var detail = x.n ? LF("（买 {b} / 卖 {s}）", {b: x.buy, s: x.sell}) : "";
       return '<div class="b acc">' + esc(x.label) +
         '<span class="mini">' + esc(shortAddr(x.address || addrOf[x.label] || "")) + "</span>" +
-        "<b>" + x.n + " 单" + detail + "</b></div>";
+        "<b>" + LF("{n} 单", {n: x.n}) + detail + "</b></div>";
     }).join("");
 
-    var head = '<h2>当前挂单<span class="hint">未成交的限价单 / 触发单，按名义金额从大到小</span></h2>' +
+    var head = "<h2>" + L("当前挂单") + '<span class="hint">' +
+      L("未成交的限价单 / 触发单，按名义金额从大到小") + "</span></h2>" +
       '<div class="ostat">' +
-      '<div class="b">挂单总数<b>' + sum.n + " 笔</b></div>" +
-      '<div class="b">买入 / 卖出<b>' + sum.buy + " / " + sum.sell + "</b></div>" +
-      '<div class="b">挂单名义金额<b>' + fmtUsd(sum.notional) + "</b></div>" +
-      '<div class="b">条件单 / 只减仓<b>' + (sum.triggers || 0) + " / " + (sum.reduce_only || 0) + "</b></div>" +
+      '<div class="b">' + L("挂单总数") + "<b>" + sum.n + " " + L("笔") + "</b></div>" +
+      '<div class="b">' + L("买入 / 卖出") + "<b>" + sum.buy + " / " + sum.sell + "</b></div>" +
+      '<div class="b">' + L("挂单名义金额") + "<b>" + fmtUsd(sum.notional) + "</b></div>" +
+      '<div class="b">' + L("条件单 / 只减仓") + "<b>" + (sum.triggers || 0) + " / " + (sum.reduce_only || 0) + "</b></div>" +
       chips + "</div>";
 
     if (sum.ok === false && !orders.length) {
-      return head + '<div class="card muted">挂单接口这次没返回数据，无法确认是否有挂单（不代表没有挂单）。</div>';
+      return head + '<div class="card muted">' +
+        L("挂单接口这次没返回数据，无法确认是否有挂单（不代表没有挂单）。") + "</div>";
     }
     if (!orders.length) {
-      return head + '<div class="card muted">当前没有未成交的挂单。</div>';
+      return head + '<div class="card muted">' + L("当前没有未成交的挂单。") + "</div>";
     }
 
-    var headers = (multi ? ["账户"] : []).concat(
-      ["币种", "方向", "类型", "剩余数量", "原始数量", "委托价", "触发价", "名义价值", "标记", "下单时间"]);
+    var headers = (multi ? [L("账户")] : []).concat(
+      [L("币种"), L("方向"), L("类型"), L("剩余数量"), L("原始数量"), L("委托价"), L("触发价"),
+       L("名义价值"), L("标记"), L("下单时间")]);
     var rows = orders.map(function (o) {
       var row = [];
       if (multi) {
@@ -180,8 +203,8 @@
         row.push({ html: esc(o.account || "—") + '<div class="mini">' + esc(shortAddr(pa)) + "</div>" });
       }
       var marks = [];
-      if (o.reduce_only) marks.push('<span class="tag warn">只减仓</span>');
-      if (o.tpsl) marks.push('<span class="tag tpsl">持仓保护</span>');
+      if (o.reduce_only) marks.push('<span class="tag warn">' + L("只减仓") + "</span>");
+      if (o.tpsl) marks.push('<span class="tag tpsl">' + L("持仓保护") + "</span>");
       if (o.tif && o.tif !== "Gtc") marks.push('<span class="tag">' + esc(o.tif) + "</span>");
       var filled = (o.filled || 0) > 0;
       return row.concat([
@@ -190,8 +213,8 @@
         { html: esc(o.otype) },
         { html: fmt(o.sz, 4) },
         { html: fmt(o.orig_sz, 4) + (filled
-            ? '<div class="mini">已成交 ' + fmt(o.filled, 4) + "</div>" : "") },
-        { html: o.limit > 0 ? fmt(o.limit, 4) : '<span class="muted">市价</span>' },
+            ? '<div class="mini">' + LF("已成交 {v}", {v: fmt(o.filled, 4)}) + "</div>" : "") },
+        { html: o.limit > 0 ? fmt(o.limit, 4) : '<span class="muted">' + L("市价") + "</span>" },
         { html: o.is_trigger && o.trigger > 0
             ? fmt(o.trigger, 4) + (o.trigger_cond
                 ? '<div class="mini">' + esc(o.trigger_cond) + "</div>" : "")
@@ -212,15 +235,16 @@
               { text: fmtUsd(c.realized), cls: cls(c.realized) },
               { text: fmtUsd(c.net), cls: cls(c.net) }];
     });
-    return "<h2>币种表现明细</h2>" + table(
-      ["币种", "笔数", "成交额", "胜率", "手续费", "资金费", "毛盈亏", "净盈亏"], rows, 1);
+    return "<h2>" + L("币种表现明细") + "</h2>" + table(
+      [L("币种"), L("笔数"), L("成交额"), L("胜率"), L("手续费"), L("资金费"), L("毛盈亏"), L("净盈亏")], rows, 1);
   }
 
   function tradeSection(d) {
     var multi = d.mode === "multi";
     var addrOf = {};
     d.accounts.forEach(function (a) { addrOf[a.label] = a.address; });
-    var headers = (multi ? ["账户"] : []).concat(["币种", "方向", "成交额", "时间", "盈亏"]);
+    var headers = (multi ? [L("账户")] : []).concat(
+      [L("币种"), L("方向"), L("成交额"), L("时间"), L("盈亏")]);
     function rows(items) {
       return items.map(function (t) {
         var row = [];
@@ -235,9 +259,9 @@
         ]);
       });
     }
-    return '<h2>单笔表现</h2><div class="grid2">' +
-      '<div><div class="cap">最大盈利</div>' + table(headers, rows(d.top), 2) + "</div>" +
-      '<div><div class="cap">最大亏损</div>' + table(headers, rows(d.bottom), 2) + "</div></div>";
+    return "<h2>" + L("单笔表现") + '</h2><div class="grid2">' +
+      '<div><div class="cap">' + L("最大盈利") + "</div>" + table(headers, rows(d.top), 2) + "</div>" +
+      '<div><div class="cap">' + L("最大亏损") + "</div>" + table(headers, rows(d.bottom), 2) + "</div></div>";
   }
 
   /* ---------------- 渲染：整体 ---------------- */
@@ -249,46 +273,50 @@
     // 头部信息
     var syncTxt = "";
     if (d.sync) {
-      syncTxt = "　|　<span class='tag live' title='只下载库里没有的那一段'>增量 +" +
-        (d.sync.added_fills || 0) + " 笔" +
-        (d.sync.added_funding ? " / +" + d.sync.added_funding + " 条资金费" : "") +
-        "，库内 " + (d.sync.stored_fills || 0) + " 笔</span>" +
-        (d.sync.errors ? "　|　<span class='tag warn'>" + d.sync.errors + " 个账户同步失败</span>" : "");
+      syncTxt = "　|　<span class='tag live' title='" + L("只下载库里没有的那一段") + "'>" + L("增量 +") +
+        (d.sync.added_fills || 0) + " " + L("笔") +
+        (d.sync.added_funding ? " / +" + d.sync.added_funding + " " + L("条资金费") : "") +
+        "，" + L("库内 ") + (d.sync.stored_fills || 0) + " " + L("笔") + "</span>" +
+        (d.sync.errors ? "　|　<span class='tag warn'>" + d.sync.errors + " " +
+         L("个账户同步失败") + "</span>" : "");
     }
-    var meta = "数据区间 " + d.period.first + " ~ " + d.period.last +
-      "　|　生成于 " + d.generated_at + "（UTC+" + d.tz + "）　|　" +
-      (multi ? d.accounts.length + " 个子账户汇总" : "单账户") +
-      "　|　共 " + s.fills + " 笔成交" + syncTxt +
-      (d.cached ? "　|　<span class='tag live'>缓存 " + (d.age != null ? d.age : "?") + "s</span>" : "") +
+    var meta = L("数据区间 ") + d.period.first + " ~ " + d.period.last +
+      "　|　" + L("生成于 ") + d.generated_at + "（UTC+" + d.tz + "）　|　" +
+      (multi ? d.accounts.length + " " + L("个子账户汇总") : L("单账户")) +
+      "　|　" + (multi ? " " : "") + s.fills + " " + L("笔成交") + syncTxt +
+      (d.cached ? "　|　<span class='tag live'>" + L("缓存 ") + (d.age != null ? d.age : "?") + "s</span>" : "") +
       (d.warnings && d.warnings.length
-        ? "　|　<span class='tag warn' title='" + esc(d.warnings.join("；")) + "'>数据提示 " + d.warnings.length + " 条</span>"
+        ? "　|　<span class='tag warn' title='" + esc(d.warnings.join("；")) + "'>" +
+          L("数据提示 ") + d.warnings.length + " " + L("条") + "</span>"
         : "");
     $("meta").innerHTML = meta;
 
     html.push(kpiGrid(d));
     html.push(accountTable(d));
 
-    html.push('<h2>累计净盈亏曲线<span class="hint">已实现净盈亏（含手续费与资金费）</span></h2><div class="card">' +
+    html.push("<h2>" + L("累计净盈亏曲线") + '<span class="hint">' +
+      L("已实现净盈亏（含手续费与资金费）") + "</span></h2><div class='card'>" +
       C.equity(d.cum) + "</div>");
 
-    html.push('<h2>总资产曲线<span class="hint">按当前总资产与每日累计净盈亏反推，未剔除出入金</span></h2><div class="card">' +
+    html.push("<h2>" + L("总资产曲线") + '<span class="hint">' +
+      L("按当前总资产与每日累计净盈亏反推，未剔除出入金") + "</span></h2><div class='card'>" +
       C.assets(d.assets_curve) +
       '<p class="muted" style="font-size:12px;margin:6px 0 0">' +
-      "终点为当前总资产 " + esc(fmtUsd(d.assets_now)) +
-      "；历史点为「当前总资产 − 其后累计净盈亏」，因此转入/转出当天会跳变</p></div>");
+      L("终点为当前总资产 ") + esc(fmtUsd(d.assets_now)) +
+      L("；历史点为「当前总资产 − 其后累计净盈亏」，因此转入/转出当天会跳变") + "</p></div>");
 
     var day = C.daily(d.daily);
-    html.push('<h2>每日净盈亏</h2><div class="card">' + day.svg +
+    html.push("<h2>" + L("每日净盈亏") + "</h2><div class='card'>" + day.svg +
       (day.note ? '<p class="muted" style="font-size:12px;margin:6px 0 0">' + esc(day.note) + "</p>" : "") +
       "</div>");
 
     var dirRows = d.dirs.map(function (x) {
       return [x.dir, String(x.n), { text: fmtUsd(x.pnl), cls: cls(x.pnl) }];
     });
-    html.push('<h2>盈亏归因</h2><div class="grid2">' +
-      '<div class="card"><div class="cap">按币种净盈亏</div>' + C.coinBars(d.coins) + "</div>" +
-      '<div class="card"><div class="cap">按交易方向</div>' +
-      table(["方向", "笔数", "已实现盈亏"], dirRows, 1) + "</div></div>");
+    html.push("<h2>" + L("盈亏归因") + "</h2><div class='grid2'>" +
+      '<div class="card"><div class="cap">' + L("按币种净盈亏") + "</div>" + C.coinBars(d.coins) + "</div>" +
+      '<div class="card"><div class="cap">' + L("按交易方向") + "</div>" +
+      table([L("方向"), L("笔数"), L("已实现盈亏")], dirRows, 1) + "</div></div>");
 
     html.push(positionSection(d));
     html.push(orderSection(d));
@@ -315,6 +343,18 @@
   }
 
   /* ---------------- 取数 ---------------- */
+  var FETCH_TIMEOUT_MS = 180000;  // 3 分钟：首次全量同步最多几十秒，给足余量；超时后明确报错，不让页面永远转圈
+
+  function fetchWithTimeout(url, ms) {
+    if (typeof AbortController === "undefined") return fetch(url);
+    var ctrl = new AbortController();
+    var timer = setTimeout(function () { ctrl.abort(); }, ms);
+    var clear = function () { clearTimeout(timer); };
+    return fetch(url, { signal: ctrl.signal }).then(
+      function (r) { clear(); return r; },
+      function (e) { clear(); throw e; });
+  }
+
   function requestUrl(args) {
     var q = args.addresses.map(function (a) { return "address=" + encodeURIComponent(a); }).join("&");
     return "/api/report?" + q + "&since=" + encodeURIComponent(args.since) +
@@ -325,8 +365,8 @@
     opts = opts || {};
     if (state.loading) return;
     setBusy(true);
-    status(opts.silent ? "" : "正在拉取数据并计算…首次分析大账户可能需要几十秒（分页抓全量成交）。");
-    fetch(requestUrl(args))
+    status(opts.silent ? "" : L("正在拉取数据并计算…首次分析大账户可能需要几十秒（分页抓全量成交）。"));
+    fetchWithTimeout(requestUrl(args), FETCH_TIMEOUT_MS)
       .then(function (r) {
         return r.json().then(function (j) { return { ok: r.ok, body: j }; });
       })
@@ -342,7 +382,11 @@
         syncUrl();
       })
       .catch(function (err) {
-        status("取数失败：" + err.message, "err");
+        var msg = err && err.name === "AbortError"
+          ? L("取数超时：") + Math.round(FETCH_TIMEOUT_MS / 1000) +
+            L("秒内服务器没有返回。请查看 web 容器日志，或稍后重试。")
+          : L("取数失败：") + (err && err.message);
+        status(msg, "err");
         if (!state.payload) { $("empty").hidden = false; }
       })
       .then(function () { setBusy(false); });
@@ -404,25 +448,10 @@
   function onQuery(e, force) {
     e && e.preventDefault && e.preventDefault();
     var addrs = parseInput();
-    if (!addrs) { status("先填一个钱包地址，或点右上角「地址簿」添加。", "err"); return; }
+    if (!addrs) { status(L("先填一个钱包地址，或点右上角「地址簿」添加。"), "err"); return; }
     var tz = cfg.tz || 8;
     load({ addresses: addrs, since: $("since").value || cfg.since, tz: tz,
            force: force !== false });
-  }
-
-  /* 返回首页：清掉当前报告与地址，回到初始空态（不重新请求、不刷新页面） */
-  function onHome(e) {
-    e && e.preventDefault && e.preventDefault();
-    state.args = null;
-    state.payload = null;
-    $("addr").value = "";
-    $("report").innerHTML = "";
-    $("report").hidden = true;
-    $("empty").hidden = false;
-    $("meta").innerHTML = "";
-    status("");
-    markBook([]);
-    try { history.replaceState(null, "", location.pathname); } catch (err) { /* 忽略 */ }
   }
 
   /* ---------------- 邮件报告 ---------------- */
@@ -457,11 +486,11 @@
     $("mailSince").value = s.since || cfg.since;
     $("mailAddr").value = (s.addresses || []).join(" ");
     var parts = [];
-    parts.push(s.smtp_configured ? "SMTP 已配置（" + s.smtp_from + "）"
-                                 : "SMTP 未配置（在 config.env 的 HL_SMTP_* 里配）");
-    if (s.last_sent) parts.push("上次发送 " + s.last_sent);
-    if (s.next_at) parts.push("下次发送 " + s.next_at);
-    if (s.last_error) parts.push("上次错误：" + s.last_error);
+    parts.push(s.smtp_configured ? L("SMTP 已配置（") + s.smtp_from + "）"
+                                 : L("SMTP 未配置（在 config.env 的 HL_SMTP_* 里配）"));
+    if (s.last_sent) parts.push(L("上次发送 ") + s.last_sent);
+    if (s.next_at) parts.push(L("下次发送 ") + s.next_at);
+    if (s.last_error) parts.push(L("上次错误：") + s.last_error);
     mailStatus(parts.join("　|　"), !!s.last_error);
   }
 
@@ -470,9 +499,9 @@
       .then(function (r) { return r.json(); })
       .then(function (d) {
         if (d && d.ok !== false) fillMailForm(d);
-        else mailStatus((d && d.error) || "加载失败", true);
+        else mailStatus((d && d.error && L(d.error)) || L("加载失败"), true);
       })
-      .catch(function (e) { mailStatus("加载失败：" + e.message, true); });
+      .catch(function (e) { mailStatus(L("加载失败：") + e.message, true); });
   }
 
   function saveMailSettings() {
@@ -483,23 +512,23 @@
     })
     .then(function (r) { return r.json(); })
     .then(function (d) {
-      if (d && d.ok !== false) { fillMailForm(d); mailStatus("已保存。" + ($("mailStatus").textContent || ""), false); }
-      else mailStatus((d && d.error) || "保存失败", true);
+      if (d && d.ok !== false) { fillMailForm(d); mailStatus(L("已保存。") + ($("mailStatus").textContent || ""), false); }
+      else mailStatus((d && d.error && L(d.error)) || L("保存失败"), true);
     })
-    .catch(function (e) { mailStatus("保存失败：" + e.message, true); });
+    .catch(function (e) { mailStatus(L("保存失败：") + e.message, true); });
   }
 
   function mailAction(path, label) {
     var body = readMailForm();
-    mailStatus(label + "中…");
+    mailStatus(LF("{label}中…", {label: label}));
     fetch(path, { method: "POST", headers: { "Content-Type": "application/json" },
                   body: JSON.stringify(body) })
     .then(function (r) { return r.json(); })
     .then(function (d) {
-      if (d && d.ok !== false) mailStatus(label + "成功：" + (d.message || ""));
-      else mailStatus(label + "失败：" + ((d && d.error) || ""), true);
+      if (d && d.ok !== false) mailStatus(LF("{label}成功：", {label: label}) + (L(d.message) || d.message || ""));
+      else mailStatus(LF("{label}失败：", {label: label}) + ((d && d.error && L(d.error)) || ""), true);
     })
-    .catch(function (e) { mailStatus(label + "失败：" + e.message, true); });
+    .catch(function (e) { mailStatus(LF("{label}失败：", {label: label}) + e.message, true); });
   }
 
   function bindMailPanel() {
@@ -538,9 +567,10 @@
   function showSmtp(s) {
     s = s || {};
     if (s.configured) {
-      smtpStatus("已配置（来自配置文件）：" + (s.desc || s.host) + "。要修改请改 config.env 的 HL_SMTP_* 后重启服务。", false);
+      smtpStatus(L("已配置（来自配置文件）：") + (s.desc || s.host) +
+                 L("。要修改请改 config.env 的 HL_SMTP_* 后重启服务。"), false);
     } else {
-      smtpStatus("尚未配置。请在 config.env 里写 HL_SMTP_HOST / HL_SMTP_USER / HL_SMTP_PASS 等后重启服务；未配置时邮件报告与验证码不可用。", true);
+      smtpStatus(L("尚未配置。请在 config.env 里写 HL_SMTP_HOST / HL_SMTP_USER / HL_SMTP_PASS 等后重启服务；未配置时邮件报告与验证码不可用。"), true);
     }
   }
 
@@ -549,9 +579,9 @@
       .then(function (r) { return r.json(); })
       .then(function (d) {
         if (d && d.ok !== false) showSmtp(d.smtp);
-        else smtpStatus((d && d.error) || "加载失败", true);
+        else smtpStatus((d && d.error && L(d.error)) || L("加载失败"), true);
       })
-      .catch(function (e) { smtpStatus("加载失败：" + e.message, true); });
+      .catch(function (e) { smtpStatus(L("加载失败：") + e.message, true); });
   }
 
   function changePassword() {
@@ -564,10 +594,10 @@
     .then(function (d) {
       if (d && d.ok !== false) {
         $("pwOld").value = ""; $("pwNew").value = "";
-        el.textContent = d.message || "密码已更新"; el.className = "mini";
-      } else { el.textContent = (d && d.error) || "修改失败"; el.className = "mini err"; }
+        el.textContent = (d.message && L(d.message)) || L("密码已更新"); el.className = "mini";
+      } else { el.textContent = (d && d.error && L(d.error)) || L("修改失败"); el.className = "mini err"; }
     })
-    .catch(function (e) { el.textContent = "修改失败：" + e.message; el.className = "mini err"; });
+    .catch(function (e) { el.textContent = L("修改失败：") + e.message; el.className = "mini err"; });
   }
 
 
@@ -589,8 +619,9 @@
     meRole = d.me.role || "user";
     if ($("meName")) $("meName").value = d.me.display_name || d.me.username;
     if ($("meEmail")) $("meEmail").value = d.me.email || "";
-    meStatus("当前账号 " + d.me.username + "（" + (meRole === "admin" ? "管理员" : "普通用户") +
-             "，地址簿 " + (d.me.accounts || 0) + " 个账户）");
+    meStatus(LF("当前账号 {u}（{r}，地址簿 {n} 个账户）",
+                {u: d.me.username, r: meRole === "admin" ? L("管理员") : L("普通用户"),
+                 n: d.me.accounts || 0}));
     var admin = meRole === "admin";
     if ($("smtpBlock")) $("smtpBlock").hidden = !admin;
     if ($("userBlock")) $("userBlock").hidden = !admin;
@@ -599,52 +630,52 @@
 
   function loadMe() {
     fetch("/api/me").then(function (r) { return r.json(); })
-      .then(function (d) { if (d && d.ok) fillMe(d); else meStatus((d && d.error) || "加载失败", true); })
-      .catch(function (e) { meStatus("加载失败：" + e.message, true); });
+      .then(function (d) { if (d && d.ok) fillMe(d); else meStatus((d && d.error && L(d.error)) || L("加载失败"), true); })
+      .catch(function (e) { meStatus(L("加载失败：") + e.message, true); });
   }
 
   function saveMe() {
     var body = { display_name: ($("meName").value || "").trim(),
                  email: ($("meEmail").value || "").trim() };
-    meStatus("保存中…");
+    meStatus(L("保存中…"));
     fetch("/api/me", { method: "POST", headers: { "Content-Type": "application/json" },
                        body: JSON.stringify(body) })
       .then(function (r) { return r.json(); })
       .then(function (d) {
-        if (d && d.ok !== false) { fillMe(d); meStatus("已保存。", false); }
-        else meStatus((d && d.error) || "保存失败", true);
+        if (d && d.ok !== false) { fillMe(d); meStatus(L("已保存。"), false); }
+        else meStatus((d && d.error && L(d.error)) || L("保存失败"), true);
       })
-      .catch(function (e) { meStatus("保存失败：" + e.message, true); });
+      .catch(function (e) { meStatus(L("保存失败：") + e.message, true); });
   }
 
   function renderUsers(list) {
     var box = $("userList");
     if (!box) return;
-    if (!list || !list.length) { box.innerHTML = '<p class="mini">还没有其他用户。</p>'; return; }
+    if (!list || !list.length) { box.innerHTML = '<p class="mini">' + L("还没有其他用户。") + "</p>"; return; }
     var html = "";
     (list || []).forEach(function (u) {
       html += '<div class="user-row" data-user="' + esc(u.username) + '">' +
         "<b>" + esc(u.username) + "</b>" +
         '<span class="mini">' + esc(u.display_name || "") + "</span>" +
         '<span class="mini">' + esc(u.email || "") + "</span>" +
-        '<span class="mini">' + (u.role === "admin" ? "管理员" : "普通用户") + "</span>" +
-        '<span class="mini">最近登录 ' + esc(fmtTime(u.last_login_at)) + "</span>" +
+        '<span class="mini">' + (u.role === "admin" ? L("管理员") : L("普通用户")) + "</span>" +
+        '<span class="mini">' + L("最近登录 ") + esc(fmtTime(u.last_login_at)) + "</span>" +
         '<span class="grow"></span>' +
-        '<button type="button" class="ghost" data-uact="reset">重置密码</button>' +
-        (u.is_self ? "" : '<button type="button" class="ghost" data-uact="del">删除</button>') +
+        '<button type="button" class="ghost" data-uact="reset">' + L("重置密码") + "</button>" +
+        (u.is_self ? "" : '<button type="button" class="ghost" data-uact="del">' + L("删除") + "</button>") +
         "</div>";
     });
     box.innerHTML = html;
   }
 
   function loadUsers() {
-    userStatus("加载中…");
+    userStatus(L("加载中…"));
     fetch("/api/users").then(function (r) { return r.json(); })
       .then(function (d) {
-        if (d && d.ok) { renderUsers(d.users); userStatus("共 " + (d.users || []).length + " 个用户。"); }
-        else userStatus((d && d.error) || "加载失败", true);
+        if (d && d.ok) { renderUsers(d.users); userStatus(LF("共 {n} 个用户。", {n: (d.users || []).length})); }
+        else userStatus((d && d.error && L(d.error)) || L("加载失败"), true);
       })
-      .catch(function (e) { userStatus("加载失败：" + e.message, true); });
+      .catch(function (e) { userStatus(L("加载失败：") + e.message, true); });
   }
 
   function addUser() {
@@ -652,8 +683,8 @@
                  email: ($("nuEmail").value || "").trim(),
                  password: $("nuPass").value,
                  role: $("nuRole").value };
-    if (!body.username || !body.password) { userStatus("用户名和初始密码必填", true); return; }
-    userStatus("创建中…");
+    if (!body.username || !body.password) { userStatus(L("用户名和初始密码必填"), true); return; }
+    userStatus(L("创建中…"));
     fetch("/api/users", { method: "POST", headers: { "Content-Type": "application/json" },
                           body: JSON.stringify(body) })
       .then(function (r) { return r.json(); })
@@ -661,37 +692,37 @@
         if (d && d.ok !== false) {
           renderUsers(d.users);
           $("nuName").value = ""; $("nuEmail").value = ""; $("nuPass").value = "";
-          userStatus("已创建。把用户名和初始密码告诉对方，首次登录后可自行改密码。");
-        } else userStatus((d && d.error) || "创建失败", true);
+          userStatus(L("已创建。把用户名和初始密码告诉对方，首次登录后可自行改密码。"));
+        } else userStatus((d && d.error && L(d.error)) || L("创建失败"), true);
       })
-      .catch(function (e) { userStatus("创建失败：" + e.message, true); });
+      .catch(function (e) { userStatus(L("创建失败：") + e.message, true); });
   }
 
   function userAction(user, act) {
     if (act === "reset") {
-      var pw = window.prompt("给 " + user + " 设置新密码（至少 8 位）：", "");
+      var pw = window.prompt(LF("给 {user} 设置新密码（至少 8 位）：", {user: user}), "");
       if (pw === null) return;
-      if (pw.length < 8) { userStatus("密码至少 8 位", true); return; }
-      userStatus("重置中…");
+      if (pw.length < 8) { userStatus(L("密码至少 8 位"), true); return; }
+      userStatus(L("重置中…"));
       fetch("/api/users/" + encodeURIComponent(user) + "/password", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ password: pw })
       }).then(function (r) { return r.json(); })
         .then(function (d) {
-          if (d && d.ok !== false) { renderUsers(d.users); userStatus("已重置 " + user + " 的密码。"); }
-          else userStatus((d && d.error) || "重置失败", true);
+          if (d && d.ok !== false) { renderUsers(d.users); userStatus(LF("已重置 {user} 的密码。", {user: user})); }
+          else userStatus((d && d.error && L(d.error)) || L("重置失败"), true);
         })
-        .catch(function (e) { userStatus("重置失败：" + e.message, true); });
+        .catch(function (e) { userStatus(L("重置失败：") + e.message, true); });
     } else if (act === "del") {
-      if (!window.confirm("确定删除用户 " + user + "？其个人邮件设置会一并清掉（历史数据保留）。")) return;
-      userStatus("删除中…");
+      if (!window.confirm(LF("确定删除用户 {user}？其个人邮件设置会一并清掉（历史数据保留）。", {user: user}))) return;
+      userStatus(L("删除中…"));
       fetch("/api/users/" + encodeURIComponent(user), { method: "DELETE" })
         .then(function (r) { return r.json(); })
         .then(function (d) {
-          if (d && d.ok !== false) { renderUsers(d.users); userStatus("已删除 " + user + "。"); }
-          else userStatus((d && d.error) || "删除失败", true);
+          if (d && d.ok !== false) { renderUsers(d.users); userStatus(LF("已删除 {user}。", {user: user})); }
+          else userStatus((d && d.error && L(d.error)) || L("删除失败"), true);
         })
-        .catch(function (e) { userStatus("删除失败：" + e.message, true); });
+        .catch(function (e) { userStatus(L("删除失败：") + e.message, true); });
     }
   }
 
@@ -703,21 +734,21 @@
 
   function deregister() {
     var pw = $("delPass").value;
-    if (!pw) { delStatus("请先输入登录密码确认。", true); return; }
-    if (!window.confirm("确定注销账号？\n你的账号、邮箱设置、地址归属等一切痕迹都会清除；" +
-                        "地址数据只有在所有用户都不再持有时才会彻底删除。\n操作不可恢复。")) return;
-    delStatus("注销中…");
+    if (!pw) { delStatus(L("请先输入登录密码确认。"), true); return; }
+    if (!window.confirm(L("确定注销账号？\n你的账号、邮箱设置、地址归属等一切痕迹都会清除；" +
+                        "地址数据只有在所有用户都不再持有时才会彻底删除。\n操作不可恢复。"))) return;
+    delStatus(L("注销中…"));
     fetch("/api/deregister", {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ password: pw })
     }).then(function (r) { return r.json(); })
       .then(function (d) {
         if (d && d.ok) {
-          window.alert(d.message || "账号已注销");
+          window.alert((d.message && L(d.message)) || L("账号已注销"));
           window.location.href = "/login";
-        } else { delStatus((d && d.error) || "注销失败", true); }
+        } else { delStatus((d && d.error && L(d.error)) || L("注销失败"), true); }
       })
-      .catch(function (e) { delStatus("注销失败：" + e.message, true); });
+      .catch(function (e) { delStatus(L("注销失败：") + e.message, true); });
   }
 
   function rateStatus(msg, err) {
@@ -731,12 +762,12 @@
       .then(function (d) {
         if (d && d.ok) {
           var m = d.rate_limit.max_requests_per_second;
-          rateStatus("当前限速（只读）：相邻请求最小间隔 " + d.rate_limit.min_interval_ms +
-                     " ms（约 " + (m == null ? "不限速" : m + " 次/秒") +
-                     "）。要修改请改 config.env 的 HL_API_RATE_MIN_MS 后重启服务。", false);
-        } else rateStatus((d && d.error) || "加载失败", true);
+          rateStatus(LF("当前限速（只读）：相邻请求最小间隔 {ms} ms（约 {m}）。要修改请改 config.env 的 HL_API_RATE_MIN_MS 后重启服务。",
+                        {ms: d.rate_limit.min_interval_ms,
+                         m: m == null ? L("不限速") : LF("{n} 次/秒", {n: m})}), false);
+        } else rateStatus((d && d.error && L(d.error)) || L("加载失败"), true);
       })
-      .catch(function (e) { rateStatus("加载失败：" + e.message, true); });
+      .catch(function (e) { rateStatus(L("加载失败：") + e.message, true); });
   }
 
   function loadInfra() {
@@ -746,11 +777,13 @@
       .then(function (d) {
         if (!d || d.ok === false || !d.infra) return;
         var i = d.infra;
-        var cache = i.cache ? ("已启用 " + i.cache.driver) : "未配置（只用进程内缓存）";
-        var queue = i.queue ? ("已启用 " + i.queue.driver) : "未配置（同步在请求内原地执行）";
-        var worker = i.worker ? ("worker 已处理 " + i.worker.jobs_done + " 个任务" +
-                                 (i.worker.jobs_failed ? "，失败 " + i.worker.jobs_failed : "")) : "";
-        el.textContent = "缓存：" + cache + "；消息队列：" + queue +
+        var cache = i.cache ? LF("已启用 {driver}", {driver: i.cache.driver})
+                            : L("未配置（只用进程内缓存）");
+        var queue = i.queue ? LF("已启用 {driver}", {driver: i.queue.driver})
+                            : L("未配置（同步在请求内原地执行）");
+        var worker = i.worker ? LF("worker 已处理 {n} 个任务", {n: i.worker.jobs_done}) +
+                                 (i.worker.jobs_failed ? LF("，失败 {n}", {n: i.worker.jobs_failed}) : "") : "";
+        el.textContent = L("缓存：") + cache + L("；消息队列：") + queue +
                          (worker ? "；" + worker : "") + "。";
       })
       .catch(function () { /* 状态行不强制 */ });
@@ -802,14 +835,15 @@
     var book = document.getElementById("book");
     cfg.accounts = list || [];
     if (!book) return;
-    var html = '<span class="book-label">地址簿</span>';
+    var html = '<span class="book-label">' + L("地址簿") + "</span>";
     (list || []).forEach(function (a) {
       html += '<button type="button" class="chip" data-address="' + esc(a.address) +
         '" data-label="' + esc(a.label) + '" title="' + esc(a.address) + '">' +
         esc(a.label) + '<span class="mini">' + esc(shortAddr(a.address)) + "</span></button>";
     });
     if ((list || []).length > 1) {
-      html += '<button type="button" class="chip all" data-all="1">全部 ' + list.length + " 个账户</button>";
+      html += '<button type="button" class="chip all" data-all="1">' +
+        LF("全部 {n} 个账户", {n: list.length}) + "</button>";
     }
     book.innerHTML = html;
     book.hidden = !(list && list.length);
@@ -819,21 +853,22 @@
     var box = $("acctList");
     if (!box) return;
     if (!list || !list.length) {
-      box.innerHTML = '<p class="mini">地址簿是空的，在上面填地址添加一个。</p>';
+      box.innerHTML = '<p class="mini">' + L("地址簿是空的，在上面填地址添加一个。") + "</p>";
       return;
     }
     box.innerHTML = list.map(function (a) {
       var tag = a.last_error
-        ? '<span class="tag warn" title="' + esc(a.last_error) + '">同步失败</span>'
-        : (a.last_sync_at ? '<span class="tag live">已同步</span>' : '<span class="tag">未同步</span>');
+        ? '<span class="tag warn" title="' + esc(a.last_error) + '">' + L("同步失败") + "</span>"
+        : (a.last_sync_at ? '<span class="tag live">' + L("已同步") + "</span>"
+                          : '<span class="tag">' + L("未同步") + "</span>");
       return '<div class="acct-row" data-address="' + esc(a.address) + '" data-label="' + esc(a.label) +
         '" title="' + esc(a.address) + '">' +
         '<div class="acct-id"><b>' + esc(a.label) + '</b><span class="mini">' + esc(shortAddr(a.address)) + "</span></div>" +
-        '<div class="acct-num"><b>' + (a.fills || 0) + '</b><span class="mini">笔成交</span></div>' +
-        '<div class="acct-num"><b>' + (a.funding || 0) + '</b><span class="mini">条资金费</span></div>' +
+        '<div class="acct-num"><b>' + (a.fills || 0) + '</b><span class="mini">' + L("笔成交") + "</span></div>" +
+        '<div class="acct-num"><b>' + (a.funding || 0) + '</b><span class="mini">' + L("条资金费") + "</span></div>" +
         '<div class="acct-time"><span class="mini">' + esc(fmtTime(a.last_sync_at)) + "</span>" + tag + "</div>" +
-        '<div class="acct-act"><button type="button" class="ghost" data-act="sync">同步</button>' +
-        '<button type="button" class="ghost" data-act="del">删除</button></div>' +
+        '<div class="acct-act"><button type="button" class="ghost" data-act="sync">' + L("同步") + "</button>" +
+        '<button type="button" class="ghost" data-act="del">' + L("删除") + "</button></div>" +
         "</div>";
     }).join("");
   }
@@ -845,19 +880,20 @@
   }
 
   function loadAccounts() {
-    acctStatus("加载中…");
+    acctStatus(L("加载中…"));
     return fetch("/api/accounts")
       .then(function (r) { return r.json(); })
       .then(function (d) {
         if (d && d.ok !== false) {
           applyAccounts(d);
           var total = (d.accounts || []).reduce(function (n, a) { return n + (a.fills || 0); }, 0);
-          acctStatus("共 " + (d.accounts || []).length + " 个账户，库内 " + total + " 笔成交。");
+          acctStatus(LF("共 {n} 个账户，库内 {m} 笔成交。",
+                        {n: (d.accounts || []).length, m: total}));
         } else {
-          acctStatus((d && d.error) || "加载失败", true);
+          acctStatus((d && d.error && L(d.error)) || L("加载失败"), true);
         }
       })
-      .catch(function (e) { acctStatus("加载失败：" + e.message, true); });
+      .catch(function (e) { acctStatus(L("加载失败：") + e.message, true); });
   }
 
   /* 分析完一遍后静默刷新笔数与地址簿（新地址会自动入库） */
@@ -871,8 +907,8 @@
   function addAccount() {
     var addr = ($("acctAddr").value || "").trim();
     var label = ($("acctLabel").value || "").trim();
-    if (!addr) { acctStatus("先填钱包地址", true); return; }
-    acctStatus("保存中…");
+    if (!addr) { acctStatus(L("先填钱包地址"), true); return; }
+    acctStatus(L("保存中…"));
     fetch("/api/accounts", {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ address: addr, label: label })
@@ -884,38 +920,38 @@
         $("acctAddr").value = "";
         $("acctLabel").value = "";
         if (d.created && d.shared) {
-          acctStatus("已添加。该地址同时被 " + d.owners + " 个用户持有：数据只存一份，各自管各自的别名。");
+          acctStatus(LF("已添加。该地址同时被 {n} 个用户持有：数据只存一份，各自管各自的别名。", {n: d.owners}));
         } else if (d.created) {
-          acctStatus("已添加，点「同步」或直接「分析」拉取数据。");
+          acctStatus(L("已添加，点「同步」或直接「分析」拉取数据。"));
         } else {
-          acctStatus("已更新别名。");
+          acctStatus(L("已更新别名。"));
         }
       } else {
-        acctStatus((d && d.error) || "保存失败", true);
+        acctStatus((d && d.error && L(d.error)) || L("保存失败"), true);
       }
     })
-    .catch(function (e) { acctStatus("保存失败：" + e.message, true); });
+    .catch(function (e) { acctStatus(L("保存失败：") + e.message, true); });
   }
 
   function removeAccount(addr, label) {
-    if (!window.confirm("从地址簿移除「" + (label || shortAddr(addr)) +
-      "」？该地址的交易数据只有在所有用户都不再持有时才会彻底清除，" +
-      "其他人还持有时会继续保留（对你是彻底移除）。")) return;
-    acctStatus("删除中…");
+    if (!window.confirm(LF("从地址簿移除「{label}」？该地址的交易数据只有在所有用户都不再持有时才会彻底清除，其他人还持有时会继续保留（对你是彻底移除）。",
+                            {label: label || shortAddr(addr)}))) return;
+    acctStatus(L("删除中…"));
     fetch("/api/accounts/" + encodeURIComponent(addr), { method: "DELETE" })
       .then(function (r) { return r.json(); })
       .then(function (d) {
         if (d && d.ok !== false) {
           applyAccounts(d);
-          acctStatus(d.purged ? "已移除：该地址无人持有，历史数据已彻底清除。"
-                              : "已移除你的地址簿；该地址还有其他用户持有，数据继续保留。");
-        } else acctStatus((d && d.error) || "删除失败", true);
+          acctStatus(d.purged ? L("已移除：该地址无人持有，历史数据已彻底清除。")
+                              : L("已移除你的地址簿；该地址还有其他用户持有，数据继续保留。"));
+        } else acctStatus((d && d.error && L(d.error)) || L("删除失败"), true);
       })
-      .catch(function (e) { acctStatus("删除失败：" + e.message, true); });
+      .catch(function (e) { acctStatus(L("删除失败：") + e.message, true); });
   }
 
   function syncAccounts(addr, label) {
-    acctStatus((addr ? "同步「" + (label || shortAddr(addr)) + "」" : "同步全部账户") + "中…");
+    acctStatus(addr ? LF("同步「{label}」中…", {label: label || shortAddr(addr)})
+                    : L("同步全部账户中…"));
     fetch("/api/accounts/sync", {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify(addr ? { address: addr } : {})
@@ -925,16 +961,18 @@
       if (d && d.ok !== false) {
         applyAccounts(d);
         if (d.queued != null) {
-          acctStatus(d.message || ("已加入同步队列 " + d.queued + " 个任务。"));
+          acctStatus((d.message && L(d.message)) ||
+                     LF("已加入同步队列 {n} 个任务。", {n: d.queued}));
         } else {
-          acctStatus("新增成交 " + (d.added_fills || 0) + " 笔、资金费 " + (d.added_funding || 0) +
-            " 条" + (d.errors ? "，失败 " + d.errors + " 个账户" : "") + "。");
+          acctStatus(LF("新增成交 {f} 笔、资金费 {g} 条{err}。",
+                        {f: d.added_fills || 0, g: d.added_funding || 0,
+                         err: d.errors ? LF("，失败 {n} 个账户", {n: d.errors}) : ""}) );
         }
       } else {
-        acctStatus((d && d.error) || "同步失败", true);
+        acctStatus((d && d.error && L(d.error)) || L("同步失败"), true);
       }
     })
-    .catch(function (e) { acctStatus("同步失败：" + e.message, true); });
+    .catch(function (e) { acctStatus(L("同步失败：") + e.message, true); });
   }
 
   function bindBookPanel() {
@@ -989,13 +1027,16 @@
   }
 
   document.addEventListener("DOMContentLoaded", function () {
+    if ($("langBtn")) {
+      $("langBtn").addEventListener("click", function () {
+        window.location.href = "/lang/" + (LANG === "en" ? "zh" : "en");
+      });
+    }
     bindBook();
     bindBookPanel();
     bindMailPanel();
     bindSettingsPanel();
     $("query").addEventListener("submit", onQuery);
-    $("homeBtn").addEventListener("click", onHome);
-    $("brandHome").addEventListener("click", onHome);
     bootFromUrl();
   });
 

@@ -117,6 +117,86 @@ def main():
                           capture_output=True, text=True)
     check("db/schema.sql 未过期", proc.returncode == 0, (proc.stdout + proc.stderr).strip()[:200])
 
+    print("[多数据库方言]")
+    from hl import dialects as hd
+    for dsn, want in [("postgresql://u:p@h/db", "postgresql"), ("postgres://u@h/db", "postgresql"),
+                      ("mysql://u:p@h/db", "mysql"), ("mariadb://u:p@h/db", "mysql"),
+                      ("oceanbase://u:p@h:2881/db", "oceanbase"),
+                      ("oracle://u:p@h:1521/svc", "oracle"), ("oracledb://u:p@h/svc", "oracle"),
+                      ("sqlserver://u:p@h/db", "sqlserver"), ("mssql://u:p@h/db", "sqlserver"),
+                      ("sqlite:///tmp/x.db", "sqlite"), ("sqlite3://:memory:", "sqlite"),
+                      ("mongodb://h", "unknown")]:
+        check("识别 %s" % dsn.split(":")[0], hd.kind_of(dsn) == want,
+              "%s -> %s" % (dsn, hd.kind_of(dsn)))
+    check("占位符风格：pg/mysql 用 %s", hd.paramstyle("postgresql") == "format"
+          and hd.paramstyle("mysql") == "format")
+    check("占位符风格：sqlite/sqlserver 用 ?", hd.paramstyle("sqlite") == "qmark"
+          and hd.paramstyle("sqlserver") == "qmark")
+    check("占位符风格：oracle 用 :1", hd.paramstyle("oracle") == "numeric")
+
+    upsert_nothing = ("INSERT INTO hl_settings (k, value) VALUES (%s, %s) "
+                      "ON CONFLICT (k) DO NOTHING")
+    upsert_update = ("INSERT INTO hl_fills (address, tid, hash, fee) VALUES (%s, %s, %s, %s) "
+                     "ON CONFLICT (address, tid) DO UPDATE SET "
+                     "hash = EXCLUDED.hash, fee = EXCLUDED.fee")
+    m = hd.translate_upsert(upsert_nothing, "mysql")
+    check("MySQL 幂等写入转 ON DUPLICATE KEY",
+          m == "INSERT INTO hl_settings (k, value) VALUES (%s, %s) "
+               "ON DUPLICATE KEY UPDATE k = k", m)
+    check("列名是 k 时不会误加反引号", "`key`" not in m, m)
+    m2 = hd.translate_upsert(
+        "INSERT INTO hl_settings (key, value) VALUES (%s, %s) ON CONFLICT (key) DO NOTHING",
+        "mysql")
+    check("MySQL 保留字 key 加反引号", m2.startswith("INSERT INTO hl_settings (`key`")
+          and "ON DUPLICATE KEY UPDATE `key` = `key`" in m2, m2)
+    m3 = hd.translate_upsert(upsert_update, "mysql")
+    check("MySQL EXCLUDED → VALUES()", "hash = VALUES(hash)" in m3
+          and "fee = VALUES(fee)" in m3 and "EXCLUDED" not in m3, m3)
+    check("OceanBase 走 MySQL 方言",
+          hd.translate_upsert(upsert_nothing, "oceanbase") ==
+          hd.translate_upsert(upsert_nothing, "mysql").replace("hl_settings", "hl_settings"))
+
+    o1 = hd.translate_upsert(upsert_update, "oracle")
+    check("Oracle 转 MERGE INTO", o1.startswith("MERGE INTO hl_fills tgt USING")
+          and "SELECT :1 AS address, :2 AS tid, :3 AS hash, :4 AS fee FROM DUAL" in o1
+          and "WHEN MATCHED THEN UPDATE SET hash = src.hash" in o1, o1)
+    o2 = hd.translate_upsert(upsert_nothing, "oracle")
+    check("Oracle DO NOTHING 无 UPDATE 分支", "WHEN MATCHED" not in o2, o2)
+
+    s1 = hd.translate_upsert(upsert_update, "sqlserver")
+    check("SQL Server 转 MERGE + HOLDLOCK", "MERGE INTO hl_fills WITH (HOLDLOCK) AS tgt" in s1
+          and "USING (VALUES (?, ?, ?, ?)) AS src (address, tid, hash, fee)" in s1
+          and s1.rstrip().endswith(";"), s1)
+
+    lim = "SELECT v FROM hl_meta WHERE k = %s LIMIT 1"
+    check("pg/sqlite 原样", hd.translate_sql(lim, "sqlite") ==
+          "SELECT v FROM hl_meta WHERE k = ? LIMIT 1")
+    check("Oracle LIMIT 1 → FETCH FIRST", hd.translate_sql(lim, "oracle") ==
+          "SELECT v FROM hl_meta WHERE k = :1 FETCH FIRST 1 ROWS ONLY")
+    check("SQL Server LIMIT 1 → TOP 1", hd.translate_sql(lim, "sqlserver") ==
+          "SELECT TOP 1 v FROM hl_meta WHERE k = ?", "")
+
+    d_mysql = "\n".join(hd.statements_for("mysql"))
+    check("MySQL 建表保留 IF NOT EXISTS", "CREATE TABLE IF NOT EXISTS hl_meta" in d_mysql)
+    check("MySQL 建索引去掉 IF NOT EXISTS（不支持）",
+          "CREATE INDEX IF NOT EXISTS" not in d_mysql
+          and "CREATE INDEX idx_" in d_mysql)
+    check("MySQL 索引列换 VARCHAR", "VARCHAR(64)" in d_mysql and "TEXT" in d_mysql)
+    d_oracle = "\n".join(hd.statements_for("oracle"))
+    check("Oracle DDL 用 VARCHAR2/NUMBER", "VARCHAR2(" in d_oracle and "NUMBER(19)" in d_oracle)
+    check("Oracle 文本列不带 NOT NULL DEFAULT ''",
+          "TEXT NOT NULL" not in d_oracle and "DEFAULT ''" not in d_oracle)
+    d_mssql = "\n".join(hd.statements_for("sqlserver"))
+    check("SQL Server DDL 用 NVARCHAR", "NVARCHAR(" in d_mssql)
+    check("非 pg/sqlite 跳过 v3→v4 数据迁移",
+          not any(s.strip().startswith("INSERT INTO") for s in hd.statements_for("mysql")))
+
+    check("db.Database 带方言信息", db.kind == "sqlite" and db.paramstyle == "qmark",
+          "%s/%s" % (db.kind, db.paramstyle))
+    check("Oracle ping 走 DUAL", "DUAL" in hd.ping_sql("oracle")
+          and "DUAL" not in hd.ping_sql("mysql"))
+    check("Oracle 元数据表名大写", hd.table_name_for("oracle", "hl_users") == "HL_USERS")
+
     store = hlst.ReportStore(db)
     addr = "0x" + "a" * 40
     print("[账户]")
@@ -332,6 +412,8 @@ def main():
             self.params = params
         def channel(self):
             return _FakeCh()
+        def process_data_events(self, time_limit=0):
+            pass
         def close(self):
             pass
     _fake_pika = _types.ModuleType("pika")
@@ -345,10 +427,44 @@ def main():
         check("RabbitMQ 连接参数解析", q.conn.params["host"] == "rabbit.example.com"
               and q.conn.params["port"] == 5672 and q.conn.params["virtual_host"] == "vh"
               and q.conn.params["credentials"] == ("user", "pass"), str(q.conn.params))
+        check("RabbitMQ 连接带 socket 超时（半开连接不会卡死请求线程）",
+              q.conn.params.get("socket_timeout") == 5, str(q.conn.params))
+        check("RabbitMQ 开着心跳（配合 keepalive 线程）",
+              q.conn.params.get("heartbeat") == 30, str(q.conn.params))
         ok = q.publish('{"address":"0xabc"}')
         check("RabbitMQ publish 不再 NameError", ok is True
               and _pub.get("routing_key") == "hl-sync-jobs"
               and _pub.get("properties", {}).get("delivery_mode") == 2, str(_pub))
+        # 连接被掐掉：发布前的探测抛 StreamLostError（就是日志里的 ConnectionResetError 104）
+        # → 重连 → 第二次成功，不再把异常冒到请求线程
+        _flaky = {"fail": True}
+        class _FlakyCh(_FakeCh):
+            def basic_publish(self, exchange="", routing_key="", body=b"", properties=None):
+                if _flaky["fail"]:
+                    _flaky["fail"] = False
+                    raise ConnectionResetError(104, "Connection reset by peer")
+                _FakeCh.basic_publish(self, exchange=exchange, routing_key=routing_key,
+                                      body=body, properties=properties)
+        class _FlakyConn(_FakeConn):
+            def channel(self):
+                return _FlakyCh()
+        _fake_pika.BlockingConnection = _FlakyConn
+        q2 = hlmq.RabbitQueue("amqp://user:pass@rabbit.example.com:5672/vh")
+        ok2 = q2.publish('{"address":"0xdef"}')
+        check("RabbitMQ 空闲连接断开后自动重连并成功投递", ok2 is True, str(ok2))
+        # 死连接在发布前探测阶段就暴露，不必走到 basic_publish
+        _dead = {"probe": True}
+        class _DeadConn(_FakeConn):
+            def process_data_events(self, time_limit=0):
+                if _dead["probe"]:
+                    _dead["probe"] = False
+                    raise ConnectionResetError(104, "Connection reset by peer")
+            def channel(self):
+                return _FakeCh()
+        _fake_pika.BlockingConnection = _DeadConn
+        q3 = hlmq.RabbitQueue("amqp://user:pass@rabbit.example.com:5672/vh")
+        ok3 = q3.publish('{"address":"0xghi"}')
+        check("RabbitMQ 死连接在探测阶段被识别并重连投递", ok3 is True, str(ok3))
     finally:
         sys.modules.pop("pika", None)
 

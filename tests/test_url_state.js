@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 /* URL 状态与地址簿自检（无浏览器依赖）。
-   验证三件事：
+   验证四件事：
    1) 带 address 参数打开 → 查询后 URL 仍带地址，不会丢
-   2) 点「返回首页」/ 标题 → 清空报告与地址，URL 回到 "/"
+   2) 改地址重新查询 → URL 更新为新地址
    3) 没有任何参数但配了地址簿 → 自动加载全部账户
+   4) 关闭自动加载 → 不发起请求
 
    用法：node tests/test_url_state.js
 */
@@ -29,7 +30,7 @@ async function scenario(name, opts) {
   // 每个场景重建一份干净的全局环境，并重新加载脚本
   const els = {
     meta: el(), report: el(), empty: el(), status: el(), addr: el(), since: el({ value: "2023-01-01" }),
-    homeBtn: el(), brandHome: el(), query: el(),
+    query: el(),
     mailBtn: el(), mailPanel: el({ open: false, dataset: {} }), mailEnabled: el(), mailMode: el({ value: "daily" }),
     mailTime: el({ value: "08:30" }), mailHours: el({ value: "6" }), mailTo: el(), mailSince: el(),
     mailAddr: el(), mailSave: el(), mailTest: el(), mailNow: el(), mailStatus: el(),
@@ -84,14 +85,15 @@ function check(label, cond, detail) {
   bad += check("记录查询参数", !!r.state.args && r.state.args.addresses[0] === A);
   bad += check("报告可见、空态隐藏", r.els.report.hidden === false && r.els.empty.hidden === true);
 
-  console.log("[2] 返回首页按钮");
-  r.els.homeBtn._listeners.click.forEach((f) => f({ preventDefault() {} }));
-  bad += check("报告被清空并隐藏", r.els.report.innerHTML === "" && r.els.report.hidden === true);
-  bad += check("回到空态提示", r.els.empty.hidden === false);
-  bad += check("地址输入框被清空", r.els.addr.value === "");
-  bad += check("URL 回到首页", r.seen.url === "/", String(r.seen.url));
-  bad += check("标题链接也绑定回首页",
-    (r.els.brandHome._listeners.click || []).length === 1);
+  console.log("[2] 再次查询（无返回首页按钮，直接改地址重查）");
+  r.els.addr.value = B;
+  (r.els.query._listeners.submit || []).forEach((f) => f({ preventDefault() {} }));
+  await new Promise((r2) => setTimeout(r2, 60));  // 等 fetch → render → syncUrl 走完
+  // 首次渲染后 refreshBook 会顺带请求 /api/accounts，所以不能只看 calls[1]
+  const reportCalls = r.seen.calls.filter((c) => c.indexOf("/api/report") === 0);
+  bad += check("发起新查询", reportCalls.length >= 2
+               && reportCalls[1].indexOf("address=" + B) >= 0, String(r.seen.calls));
+  bad += check("URL 更新为新地址", !!r.seen.url && r.seen.url.indexOf("address=" + B) >= 0, String(r.seen.url));
 
   console.log("[3] 无参数 + 地址簿 → 自动加载");
   r = await scenario("book", {

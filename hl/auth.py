@@ -481,7 +481,7 @@ def api_password():
 # ---------------------------------------------------------------------------
 PUBLIC_ENDPOINTS = {"auth.login", "auth.setup", "auth.logout", "auth.forgot",
                     "auth.register", "auth.api_forgot", "auth.api_reset", "static",
-                    "api_health", "api.api_health"}
+                    "api_health", "api.api_health", "set_lang"}
 
 SKIP_PREFIXES = ("/static/", "/favicon.ico")
 

@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="{{ 'en' if lang == 'en' else 'zh-CN' }}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>找回密码 · Hyperliquid 交易分析</title>
+<title>{{ t("找回密码 · Hyperliquid 交易分析") }}</title>
 <style>
 :root{--bg:#0a0e13;--panel:#111922;--panel2:#0d141b;--line:#1d2833;
   --text:#e6edf3;--muted:#7d8b99;--up:#2fd3a8;--down:#ff5d6c;--acc:#4cc2ff}
@@ -34,39 +34,47 @@ button.ghost:hover{color:var(--text)}
 .foot{margin-top:16px;padding-top:12px;border-top:1px solid var(--line);
   color:var(--muted);font-size:11.5px;line-height:1.7;text-align:center}
 a{color:var(--acc);text-decoration:none}
+.langsw{position:fixed;top:14px;right:18px;color:var(--muted);font-size:12px;
+  text-decoration:none;border:1px solid var(--line);border-radius:8px;padding:5px 10px}
+.langsw:hover{color:var(--text)}
 </style>
 </head>
 <body>
+<a class="langsw" href="/lang/{{ 'zh' if lang == 'en' else 'en' }}">{{ "中文" if lang == "en" else "English" }}</a>
 <form class="box" id="f" autocomplete="off" onsubmit="return false">
-  <h1>找回密码 · <span>邮箱验证码</span></h1>
-  <p class="hint">第一步：填用户名或注册邮箱，我们会往该账号绑定的邮箱发 6 位验证码（10 分钟内有效）。
-    第二步：用验证码设置新密码。</p>
+  <h1>{{ t("找回密码 · 邮箱验证码") }}</h1>
+  <p class="hint">{{ t("第一步：填用户名或注册邮箱，我们会往该账号绑定的邮箱发 6 位验证码（10 分钟内有效）。") }}
+    {{ t("第二步：用验证码设置新密码。") }}</p>
   <div id="msg"></div>
 
-  <label for="who">用户名或邮箱</label>
+  <label for="who">{{ t("用户名或邮箱") }}</label>
   <input id="who" type="text" placeholder="admin / you@example.com" autofocus spellcheck="false">
-  <button type="button" id="sendBtn">发送验证码</button>
+  <button type="button" id="sendBtn">{{ t("发送验证码") }}</button>
 
   <div id="step2" hidden>
-    <label for="code">邮箱里收到的验证码</label>
-    <input id="code" type="text" inputmode="numeric" maxlength="6" placeholder="6 位数字" spellcheck="false">
+    <label for="code">{{ t("邮箱里收到的验证码") }}</label>
+    <input id="code" type="text" inputmode="numeric" maxlength="6" placeholder="{{ t("6 位数字") }}" spellcheck="false">
     <div class="row">
       <div>
-        <label for="np">新密码（至少 8 位）</label>
+        <label for="np">{{ t("新密码（至少 8 位）") }}</label>
         <input id="np" type="password" autocomplete="new-password">
       </div>
       <div>
-        <label for="np2">再输一次</label>
+        <label for="np2">{{ t("再输一次") }}</label>
         <input id="np2" type="password" autocomplete="new-password">
       </div>
     </div>
-    <button type="button" id="resetBtn">重置密码</button>
+    <button type="button" id="resetBtn">{{ t("重置密码") }}</button>
   </div>
 
-  <div class="foot"><a href="{{ url_for('auth.login') }}">返回登录</a></div>
+  <div class="foot"><a href="{{ url_for('auth.login') }}">{{ t("返回登录") }}</a></div>
 </form>
+<script>window.HL_LANG = "{{ lang }}"; window.HL_I18N = {{ i18n_json|safe }};</script>
 <script>
 (function () {
+  /* 双语：服务端把 HL_I18N 词典注进来（zh 时为空对象） */
+  var D = window.HL_I18N || {};
+  function T(s) { return (window.HL_LANG === "en" && D[s] != null) ? D[s] : s; }
   var msg = document.getElementById("msg");
   function show(text, ok) {
     msg.innerHTML = '<div class="msg ' + (ok ? "ok" : "err") + '"></div>';
@@ -78,19 +86,19 @@ a{color:var(--acc);text-decoration:none}
                 body: JSON.stringify(body)})
       .then(function (r) { return r.json(); })
       .then(function (d) { done(d); })
-      .catch(function (e) { show("请求失败：" + e.message, false); })
+      .catch(function (e) { show(T("请求失败：") + e.message, false); })
       .finally(function () { btn.disabled = false; });
   }
   var sendBtn = document.getElementById("sendBtn");
   sendBtn.addEventListener("click", function () {
     var who = document.getElementById("who").value.trim();
-    if (!who) { show("先填用户名或邮箱", false); return; }
+    if (!who) { show(T("先填用户名或邮箱"), false); return; }
     post("/api/forgot", {username: who}, sendBtn, function (d) {
       if (d.ok) {
-        show(d.message || "验证码已发送，请查收邮箱（含垃圾箱）", true);
+        show(d.message ? T(d.message) || d.message : T("验证码已发送，请查收邮箱（含垃圾箱）"), true);
         document.getElementById("step2").hidden = false;
       } else {
-        show(d.error || "发送失败", false);
+        show((d && d.error) ? (T(d.error) || d.error) : T("发送失败"), false);
       }
     });
   });
@@ -100,15 +108,15 @@ a{color:var(--acc);text-decoration:none}
     var code = document.getElementById("code").value.trim();
     var np = document.getElementById("np").value;
     var np2 = document.getElementById("np2").value;
-    if (!who || !code || !np) { show("用户名、验证码和新密码都要填", false); return; }
-    if (np !== np2) { show("两次输入的新密码不一致", false); return; }
-    if (np.length < 8) { show("新密码至少 8 位", false); return; }
+    if (!who || !code || !np) { show(T("用户名、验证码和新密码都要填"), false); return; }
+    if (np !== np2) { show(T("两次输入的新密码不一致"), false); return; }
+    if (np.length < 8) { show(T("新密码至少 8 位"), false); return; }
     post("/api/reset", {username: who, code: code, password: np}, resetBtn, function (d) {
       if (d.ok) {
-        show((d.message || "密码已重置") + "，3 秒后回登录页…", true);
+        show(((d.message ? T(d.message) || d.message : T("密码已重置")) + T("，3 秒后回登录页…")), true);
         setTimeout(function () { location.href = "{{ url_for('auth.login') }}"; }, 3000);
       } else {
-        show(d.error || "重置失败", false);
+        show((d && d.error) ? (T(d.error) || d.error) : T("重置失败"), false);
       }
     });
   });

@@ -2,6 +2,11 @@ Flask>=3.0
 gunicorn>=21.2
 psycopg[binary]>=3.1
 
+# 可选数据库驱动（按 config.env 里 HL_DATABASE_URL 的协议装一个即可；sqlite 用标准库）
+# PyMySQL>=1.1          # MySQL / OceanBase（MySQL 模式租户）
+# oracledb>=2.0         # Oracle（thin 模式，无需安装 Oracle 客户端）
+# pyodbc>=5.0           # SQL Server（另需安装微软 ODBC Driver，见 README）
+
 # 可选：外部缓存（不装不用；配了 HL_CACHE_URL 才需要）
 redis>=5.0            # Redis / Valkey（valkey:// 也用这个包连）
 pymemcache>=4.0        # Memcached
